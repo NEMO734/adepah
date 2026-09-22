@@ -36,7 +36,7 @@ export type Order = {
   /** Stage forced by a courier action; overrides the timer. */
   manualStage?: Stage;
   manualAt?: number;
-  courier?: string;
+  courier?: string | undefined;
   events: { stage: Stage; at: number; by: "auto" | "courier" }[];
 };
 
