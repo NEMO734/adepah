@@ -1,0 +1,20 @@
+/** Fictional help/company pages linked from the header and footer. */
+export const infoPages: Record<string, { title: string; body: string[] }> = {
+  about: { title: "About Marketly", body: ["Marketly is a fictional demo storefront built to show how browsing, buying and delivery tracking fit together.", "Nothing here is a real company, product or payment."] },
+  careers: { title: "Careers", body: ["We're a pretend company, so there are no open roles — but thanks for looking."] },
+  press: { title: "Press", body: ["Press enquiries for this demo store aren't monitored."] },
+  sustainability: { title: "Sustainability", body: ["Our imaginary couriers ride imaginary electric bikes. In the real world, consolidating orders is the easiest way to cut delivery emissions."] },
+  sell: { title: "Sell on Marketly", body: ["Seller accounts aren't available in this demo. Every product in the catalogue is fictional."] },
+  affiliate: { title: "Become an affiliate", body: ["The affiliate programme is not part of this demo."] },
+  advertise: { title: "Advertise your products", body: ["Advertising isn't available in this demo store."] },
+  "self-publish": { title: "Self-publish", body: ["Browse the Books department to see the kind of titles we'd stock."] },
+  card: { title: "Marketly Card", body: ["There is no real card — checkout in this demo never takes payment."] },
+  points: { title: "Shop with points", body: ["Points aren't tracked in this demo."] },
+  reload: { title: "Reload your balance", body: ["Balances aren't stored in this demo."] },
+  "gift-cards": { title: "Gift Cards", body: ["Digital gift cards are coming soon to this demo. In the meantime, check out Today's Deals for gift ideas."] },
+  account: { title: "Your account", body: ["This demo has no sign-in. Your cart, orders and location settings are saved in this browser only."] },
+  prime: { title: "Marketly Prime", body: ["Products marked with free delivery ship internationally and arrive fastest. Prime is simulated — there's nothing to sign up for."] },
+  shipping: { title: "Shipping rates", body: ["United States: free standard delivery on eligible items, 2–3 days. Express adds a fixed fee.", "International (Canada, UK, EU, Ghana, Nigeria): only free-delivery items ship abroad, in 4–14 days depending on region.", "Change your location with the 'Deliver to' button at the top of any page."] },
+  returns: { title: "Returns", body: ["Every order can be returned within 30 days. In this demo, returns aren't processed — just open Your Orders to see delivery history."] },
+  help: { title: "Customer Service", body: ["Track a parcel from Your Orders. Change where you ship to with 'Deliver to' in the header.", "Switch language and currency from the globe menu next to the search bar."] },
+};
