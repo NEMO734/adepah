@@ -124,7 +124,7 @@ function ProductPage() {
               <Price value={product.price} />
               {product.was ? (
                 <span className="text-sm text-muted-foreground">
-                  List: <span className="line-through">${product.was.toFixed(2)}</span>
+                  List: <span className="line-through"><Money value={product.was} /></span>
                 </span>
               ) : null}
             </div>

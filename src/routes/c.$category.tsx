@@ -64,7 +64,7 @@ function CategoryPage() {
             On sale only
           </label>
           <label className="mt-3 block text-sm">
-            Max price: ${maxPrice}
+            Max price: <Money value={maxPrice} />
             <input
               type="range"
               min={20}

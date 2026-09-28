@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { StoreHeader } from "@/components/StoreHeader";
-import { formatUSD } from "@/data/catalog";
+import { Money } from "@/lib/locale";
 import { useStore, type Speed } from "@/lib/store";
 
 export const Route = createFileRoute("/checkout")({
@@ -70,16 +70,16 @@ function CheckoutPage() {
                 <div key={product.id} className="flex items-center gap-3 text-sm">
                   <img src={product.images[0]} alt="" width={64} height={64} className="size-14 rounded object-cover" />
                   <span className="flex-1 line-clamp-2">{product.name} × {qty}</span>
-                  <span>{formatUSD(product.price * qty)}</span>
+                  <span><Money value={product.price * qty} /></span>
                 </div>
               ))}
             </section>
             <aside className="h-fit space-y-2 rounded-md bg-card p-5 text-sm shadow-sm">
               <button type="submit" className="w-full rounded-full bg-accent px-4 py-2 font-semibold text-accent-foreground">Place your order</button>
               <p className="text-xs text-muted-foreground">Demo only — no payment is taken.</p>
-              <div className="flex justify-between"><span>Items</span><span>{formatUSD(cartSubtotal)}</span></div>
-              <div className="flex justify-between"><span>Delivery</span><span>{formatUSD(shipping)}</span></div>
-              <div className="flex justify-between border-t border-border pt-2 font-display text-lg font-bold text-price"><span>Total</span><span>{formatUSD(cartSubtotal + shipping)}</span></div>
+              <div className="flex justify-between"><span>Items</span><span><Money value={cartSubtotal} /></span></div>
+              <div className="flex justify-between"><span>Delivery</span><span><Money value={shipping} /></span></div>
+              <div className="flex justify-between border-t border-border pt-2 font-display text-lg font-bold text-price"><span>Total</span><span><Money value={cartSubtotal + shipping} /></span></div>
             </aside>
           </form>
         )}
