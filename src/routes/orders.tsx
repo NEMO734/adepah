@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { StoreHeader } from "@/components/StoreHeader";
-import { formatUSD } from "@/data/catalog";
+import { Money } from "@/lib/locale";
 import { currentStage, stageLabel, useStore } from "@/lib/store";
 
 export const Route = createFileRoute("/orders")({
@@ -33,7 +33,7 @@ function OrdersPage() {
             <Link key={o.id} to="/order/$id" params={{ id: o.id }} className="flex items-center gap-4 rounded-md bg-card p-4 shadow-sm hover:ring-2 hover:ring-accent">
               <img src={o.items[0]?.image} alt="" width={64} height={64} className="size-16 rounded object-cover" />
               <div className="flex-1 text-sm">
-                <p className="font-semibold">{o.id} · {formatUSD(o.total)}</p>
+                <p className="font-semibold">{o.id} · <Money value={o.total} /></p>
                 <p className="line-clamp-1 text-muted-foreground">{o.items.map((i) => i.name).join(", ")}</p>
               </div>
               <span className="text-sm font-semibold text-price">{stageLabel[currentStage(o, now)]}</span>

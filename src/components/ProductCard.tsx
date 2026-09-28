@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Star } from "lucide-react";
 
 import type { Product } from "@/data/catalog";
+import { deliveryInfo, useLocale } from "@/lib/locale";
 
 export function Stars({ rating }: { rating: number }) {
   return (
@@ -19,17 +20,13 @@ export function Stars({ rating }: { rating: number }) {
 }
 
 export function Price({ value }: { value: number }) {
-  const [d, c] = value.toFixed(2).split(".");
-  return (
-    <span className="text-price">
-      <span className="align-super text-xs">$</span>
-      <span className="font-display text-2xl leading-none">{d}</span>
-      <span className="align-super text-xs">{c}</span>
-    </span>
-  );
+  const { money } = useLocale();
+  return <span className="font-display text-2xl leading-none text-price">{money(value)}</span>;
 }
 
 export function ProductCard({ product }: { product: Product }) {
+  const { money, t, region } = useLocale();
+  const d = deliveryInfo(region, product.prime);
   return (
     <article className="group">
       <Link to="/product/$id" params={{ id: product.id }} className="block">
@@ -45,7 +42,7 @@ export function ProductCard({ product }: { product: Product }) {
         </div>
         {product.was ? (
           <span className="mt-2 inline-block rounded bg-deal px-2 py-0.5 text-xs font-bold text-primary-foreground">
-            {Math.round((1 - product.price / product.was) * 100)}% off
+            {Math.round((1 - product.price / product.was) * 100)}% {t("off")}
           </span>
         ) : null}
         <h3 className="mt-1 line-clamp-2 text-sm group-hover:text-price">{product.name}</h3>
@@ -57,12 +54,19 @@ export function ProductCard({ product }: { product: Product }) {
       <div className="mt-1 flex items-baseline gap-2">
         <Price value={product.price} />
         {product.was ? (
-          <span className="text-xs text-muted-foreground line-through">${product.was.toFixed(2)}</span>
+          <span className="text-xs text-muted-foreground line-through">{money(product.was)}</span>
         ) : null}
       </div>
-      <p className="text-xs text-muted-foreground">
-        {product.prime ? "Free delivery" : "Delivery from $4.99"}
-      </p>
+      {d.eligible ? (
+        <p className="text-xs text-muted-foreground">
+          {product.prime ? t("freeDelivery") : `${t("deliveryFrom")} ${money(4.99)}`} ·{" "}
+          {t("arrives")} {d.days[0]}–{d.days[1]} {t("days")}
+        </p>
+      ) : (
+        <p className="text-xs font-semibold text-destructive">
+          {t("noShip")} {d.regionName}
+        </p>
+      )}
     </article>
   );
 }

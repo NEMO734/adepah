@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { StoreHeader } from "@/components/StoreHeader";
-import { formatUSD } from "@/data/catalog";
+import { Money } from "@/lib/locale";
 import { useStore } from "@/lib/store";
 
 export const Route = createFileRoute("/cart")({
@@ -83,7 +83,7 @@ function CartPage() {
                       </button>
                     </div>
                   </div>
-                  <div className="font-display text-lg font-bold">{formatUSD(product.price * qty)}</div>
+                  <div className="font-display text-lg font-bold"><Money value={product.price * qty} /></div>
                 </article>
               ))}
             </section>
@@ -91,7 +91,7 @@ function CartPage() {
             <aside className="h-fit rounded-md bg-card p-5 shadow-sm">
               <p className="text-sm">
                 Subtotal ({cartDetailed.reduce((n, l) => n + l.qty, 0)} items):{" "}
-                <strong className="font-display text-lg">{formatUSD(cartSubtotal)}</strong>
+                <strong className="font-display text-lg"><Money value={cartSubtotal} /></strong>
               </p>
               <Link
                 to="/checkout"

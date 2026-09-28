@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check } from "lucide-react";
 
 import { StoreHeader } from "@/components/StoreHeader";
-import { formatUSD } from "@/data/catalog";
+import { Money } from "@/lib/locale";
 import { STAGES, currentStage, etaSeconds, formatCountdown, progress, stageLabel, useStore } from "@/lib/store";
 
 export const Route = createFileRoute("/order/$id")({
@@ -91,10 +91,10 @@ function TrackingPage() {
               <div key={it.productId} className="flex items-center gap-3 py-2 text-sm">
                 <img src={it.image} alt="" width={56} height={56} className="size-14 rounded object-cover" />
                 <span className="flex-1">{it.name} × {it.qty}</span>
-                <span>{formatUSD(it.price * it.qty)}</span>
+                <span><Money value={it.price * it.qty} /></span>
               </div>
             ))}
-            <p className="mt-2 border-t border-border pt-2 text-right font-display font-bold">Total {formatUSD(order.total)}</p>
+            <p className="mt-2 border-t border-border pt-2 text-right font-display font-bold">Total <Money value={order.total} /></p>
             <Link to="/courier" className="mt-4 block text-center text-sm text-price hover:underline">Open the courier view (try it in another tab)</Link>
           </div>
         </div>

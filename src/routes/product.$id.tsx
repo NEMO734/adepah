@@ -6,6 +6,7 @@ import { Price, ProductCard, Stars } from "@/components/ProductCard";
 import { StoreHeader } from "@/components/StoreHeader";
 import { getProduct, products } from "@/data/catalog";
 import { useStore } from "@/lib/store";
+import { Money } from "@/lib/locale";
 
 export const Route = createFileRoute("/product/$id")({
   loader: ({ params }) => {
@@ -124,12 +125,12 @@ function ProductPage() {
               <Price value={product.price} />
               {product.was ? (
                 <span className="text-sm text-muted-foreground">
-                  List: <span className="line-through">${product.was.toFixed(2)}</span>
+                  List: <span className="line-through"><Money value={product.was} /></span>
                 </span>
               ) : null}
             </div>
             <p className="mt-1 text-sm text-muted-foreground">
-              {product.prime ? "FREE delivery" : "Delivery from $4.99"} <strong>{deliveryDate}</strong>
+              {product.prime ? "FREE delivery" : <>Delivery from <Money value={4.99} /></>} <strong>{deliveryDate}</strong>
             </p>
 
             <h2 className="mt-5 font-display text-base font-bold">About this item</h2>

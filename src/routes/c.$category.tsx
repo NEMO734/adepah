@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Money } from "@/lib/locale";
 import { useState } from "react";
 
 import { ProductCard } from "@/components/ProductCard";
@@ -49,12 +50,13 @@ function CategoryPage() {
           <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
             {categories.map((c) => (
               <li key={c.slug}>
-                <a
-                  href={`/c/${c.slug}`}
+                <Link
+                  to="/c/$category"
+                  params={{ category: c.slug }}
                   className={c.slug === category ? "font-semibold text-price" : "hover:text-price"}
                 >
                   {c.title}
-                </a>
+                </Link>
               </li>
             ))}
           </ul>
@@ -64,7 +66,7 @@ function CategoryPage() {
             On sale only
           </label>
           <label className="mt-3 block text-sm">
-            Max price: ${maxPrice}
+            Max price: <Money value={maxPrice} />
             <input
               type="range"
               min={20}
