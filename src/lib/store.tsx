@@ -106,7 +106,86 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
+  // ---- Account sync: signed-in users keep cart + orders in the cloud ----
+  const { user } = useAuth();
+  const [synced, setSynced] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    if (!user) {
+      setSynced(null);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const [{ data: dbCart }, { data: dbOrders }] = await Promise.all([
+        supabase.from("cart_items").select("product_id, qty"),
+        supabase.from("orders").select("data").order("created_at", { ascending: false }),
+      ]);
+      if (cancelled) return;
+      // Merge the guest cart into the saved one.
+      setCart((local) => {
+        const merged = new Map<string, number>((dbCart ?? []).map((r) => [r.product_id, r.qty]));
+        for (const l of local) merged.set(l.productId, Math.max(merged.get(l.productId) ?? 0, l.qty));
+        return [...merged].map(([productId, qty]) => ({ productId, qty }));
+      });
+      setOrders((local) => {
+        const remote = (dbOrders ?? []).map((r) => r.data as unknown as Order);
+        const ids = new Set(remote.map((o) => o.id));
+        const guest = local.filter((o) => !ids.has(o.id));
+        if (guest.length)
+          supabase.from("orders").upsert(guest.map((o) => ({ id: o.id, user_id: user.id, data: o as never }))).then();
+        return [...guest, ...remote].sort((a, b) => b.placedAt - a.placedAt);
+      });
+      setSynced(user.id);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, hydrated]);
+
+  // Write cart changes through to the account.
+  useEffect(() => {
+    if (!user || synced !== user.id) return;
+    const t = setTimeout(async () => {
+      const ids = cart.map((l) => l.productId);
+      if (cart.length)
+        await supabase
+          .from("cart_items")
+          .upsert(cart.map((l) => ({ user_id: user.id, product_id: l.productId, qty: l.qty, updated_at: new Date().toISOString() })));
+      let del = supabase.from("cart_items").delete().eq("user_id", user.id);
+      if (ids.length) del = del.not("product_id", "in", `(${ids.map((i) => `"${i}"`).join(",")})`);
+      await del;
+    }, 400);
+    return () => clearTimeout(t);
+  }, [cart, user?.id, synced]);
+
+  const saveOrder = useCallback(
+    (o: Order) => {
+      if (user) supabase.from("orders").upsert({ id: o.id, user_id: user.id, data: o as never }).then();
+    },
+    [user?.id],
+  );
+
+  // ---- Wishlist (device-local) ----
+  const [wishlist, setWishlist] = useState<string[]>([]);
+  useEffect(() => setWishlist(read<string[]>(WISH_KEY, [])), []);
+  const toggleWishlist = useCallback((productId: string) => {
+    setWishlist((prev) => {
+      const has = prev.includes(productId);
+      const next = has ? prev.filter((x) => x !== productId) : [...prev, productId];
+      localStorage.setItem(WISH_KEY, JSON.stringify(next));
+      if (!has) {
+        const p = getProduct(productId);
+        if (p) void trackInteraction(p.category, "wishlist");
+      }
+      return next;
+    });
+  }, []);
+
   const addToCart = useCallback((productId: string, qty = 1) => {
+    const p = getProduct(productId);
+    if (p) void trackInteraction(p.category, "cart");
     setCart((prev) => {
       const found = prev.find((l) => l.productId === productId);
       if (found)
