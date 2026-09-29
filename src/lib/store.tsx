@@ -1,6 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { getProduct, type Product } from "@/data/catalog";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
+import { trackInteraction } from "@/lib/tracking";
 
 export type CartLine = { productId: string; qty: number };
 
@@ -42,6 +45,7 @@ export type Order = {
 
 const CART_KEY = "marketly.cart.v1";
 const ORDERS_KEY = "marketly.orders.v1";
+const WISH_KEY = "marketly.wishlist.v1";
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -66,6 +70,8 @@ type StoreValue = {
   placeOrder: (input: { customer: Order["customer"]; speed: Speed }) => Order | null;
   courierAction: (orderId: string, stage: Stage, courier: string) => void;
   now: number;
+  wishlist: string[];
+  toggleWishlist: (productId: string) => void;
 };
 
 const StoreContext = createContext<StoreValue | null>(null);
@@ -244,9 +250,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       };
       setOrders((prev) => [order, ...prev]);
       setCart([]);
+      saveOrder(order);
+      for (const c of new Set(lines.map((l) => l.product.category))) void trackInteraction(c, "purchase");
       return order;
     },
-    [cart],
+    [cart, saveOrder],
   );
 
   const courierAction: StoreValue["courierAction"] = useCallback((orderId, stage, courier) => {
@@ -265,6 +273,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
+  // Persist courier updates for the signed-in owner.
+  useEffect(() => {
+    if (!user || synced !== user.id) return;
+    const t = setTimeout(() => {
+      const manual = orders.filter((o) => o.manualAt && Date.now() - o.manualAt < 3000);
+      manual.forEach(saveOrder);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [orders]);
+
   const value: StoreValue = {
     hydrated,
     cart,
@@ -279,6 +297,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     placeOrder,
     courierAction,
     now,
+    wishlist,
+    toggleWishlist,
   };
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
