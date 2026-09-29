@@ -1,3 +1,4 @@
+import { trackInteraction } from "@/lib/tracking";
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { Check, ShieldCheck, Truck, Undo2 } from "lucide-react";
 import { useState } from "react";
@@ -49,7 +50,11 @@ function ProductNotFound() {
 
 function ProductPage() {
   const { product } = Route.useLoaderData();
-  const { addToCart } = useStore();
+  const { addToCart, wishlist, toggleWishlist } = useStore();
+  const saved = wishlist.includes(product.id);
+  useEffect(() => {
+    void trackInteraction(product.category, "view");
+  }, [product.id]);
   const navigate = useNavigate();
   const [active, setActive] = useState(0);
   const [qty, setQty] = useState(1);
@@ -187,6 +192,12 @@ function ProductPage() {
               className="mt-2 w-full rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
             >
               Buy now
+            </button>
+            <button
+              onClick={() => toggleWishlist(product.id)}
+              className="mt-2 w-full rounded-full border border-border px-4 py-2 text-sm font-semibold"
+            >
+              {saved ? "Saved to wishlist ✓" : "Add to wishlist"}
             </button>
             {added && (
               <Link to="/cart" className="mt-3 block text-center text-sm text-price hover:underline">
