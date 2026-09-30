@@ -16,6 +16,7 @@ import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as CourierRouteImport } from './routes/courier'
 import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as SearchRouteImport } from './routes/search'
+import { Route as SellerDashboardRouteImport } from './routes/seller-dashboard'
 import { Route as CCategoryRouteImport } from './routes/c.$category'
 import { Route as InfoSlugRouteImport } from './routes/info.$slug'
 import { Route as OrderIdRouteImport } from './routes/order.$id'
@@ -56,6 +57,11 @@ const SearchRoute = SearchRouteImport.update({
   path: '/search',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SellerDashboardRoute = SellerDashboardRouteImport.update({
+  id: '/seller-dashboard',
+  path: '/seller-dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CCategoryRoute = CCategoryRouteImport.update({
   id: '/c/$category',
   path: '/c/$category',
@@ -85,6 +91,7 @@ export interface FileRoutesByFullPath {
   '/courier': typeof CourierRoute
   '/orders': typeof OrdersRoute
   '/search': typeof SearchRoute
+  '/seller-dashboard': typeof SellerDashboardRoute
   '/c/$category': typeof CCategoryRoute
   '/info/$slug': typeof InfoSlugRoute
   '/order/$id': typeof OrderIdRoute
@@ -98,6 +105,7 @@ export interface FileRoutesByTo {
   '/courier': typeof CourierRoute
   '/orders': typeof OrdersRoute
   '/search': typeof SearchRoute
+  '/seller-dashboard': typeof SellerDashboardRoute
   '/c/$category': typeof CCategoryRoute
   '/info/$slug': typeof InfoSlugRoute
   '/order/$id': typeof OrderIdRoute
@@ -112,6 +120,7 @@ export interface FileRoutesById {
   '/courier': typeof CourierRoute
   '/orders': typeof OrdersRoute
   '/search': typeof SearchRoute
+  '/seller-dashboard': typeof SellerDashboardRoute
   '/c/$category': typeof CCategoryRoute
   '/info/$slug': typeof InfoSlugRoute
   '/order/$id': typeof OrderIdRoute
@@ -127,6 +136,7 @@ export interface FileRouteTypes {
     | '/courier'
     | '/orders'
     | '/search'
+    | '/seller-dashboard'
     | '/c/$category'
     | '/info/$slug'
     | '/order/$id'
@@ -140,6 +150,7 @@ export interface FileRouteTypes {
     | '/courier'
     | '/orders'
     | '/search'
+    | '/seller-dashboard'
     | '/c/$category'
     | '/info/$slug'
     | '/order/$id'
@@ -153,6 +164,7 @@ export interface FileRouteTypes {
     | '/courier'
     | '/orders'
     | '/search'
+    | '/seller-dashboard'
     | '/c/$category'
     | '/info/$slug'
     | '/order/$id'
@@ -167,6 +179,7 @@ export interface RootRouteChildren {
   CourierRoute: typeof CourierRoute
   OrdersRoute: typeof OrdersRoute
   SearchRoute: typeof SearchRoute
+  SellerDashboardRoute: typeof SellerDashboardRoute
   CCategoryRoute: typeof CCategoryRoute
   InfoSlugRoute: typeof InfoSlugRoute
   OrderIdRoute: typeof OrderIdRoute
@@ -224,6 +237,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SearchRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/seller-dashboard': {
+      id: '/seller-dashboard'
+      path: '/seller-dashboard'
+      fullPath: '/seller-dashboard'
+      preLoaderRoute: typeof SellerDashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/c/$category': {
       id: '/c/$category'
       path: '/c/$category'
@@ -263,6 +283,7 @@ const rootRouteChildren: RootRouteChildren = {
   CourierRoute: CourierRoute,
   OrdersRoute: OrdersRoute,
   SearchRoute: SearchRoute,
+  SellerDashboardRoute: SellerDashboardRoute,
   CCategoryRoute: CCategoryRoute,
   InfoSlugRoute: InfoSlugRoute,
   OrderIdRoute: OrderIdRoute,
