@@ -5,6 +5,10 @@ import { ProductCard } from "@/components/ProductCard";
 import { StoreHeader } from "@/components/StoreHeader";
 import { products } from "@/data/catalog";
 import { useLocale } from "@/lib/locale";
+import { useAuth } from "@/lib/auth";
+import { buildFeed, type FeedItem } from "@/lib/recommend";
+import { fetchCategoryScores, SCORES_EVENT } from "@/lib/tracking";
+import { useEffect, useState } from "react";
 
 import hero from "@/assets/hero.jpg";
 import catElectronics from "@/assets/cat-electronics.jpg";
@@ -49,6 +53,16 @@ const promos = [
 function Index() {
   const { t } = useLocale();
   const deals = products.filter((p) => p.was).slice(0, 6);
+  const { user } = useAuth();
+  const [feed, setFeed] = useState<FeedItem[] | null>(null);
+  useEffect(() => {
+    if (!user) return setFeed(null);
+    const load = () =>
+      fetchCategoryScores().then((s) => setFeed(Object.keys(s).length ? buildFeed(s, 20) : null));
+    load();
+    window.addEventListener(SCORES_EVENT, load);
+    return () => window.removeEventListener(SCORES_EVENT, load);
+  }, [user?.id]);
   return (
     <div className="min-h-screen bg-background font-sans text-foreground">
       <StoreHeader />
@@ -95,8 +109,34 @@ function Index() {
             </div>
           </section>
 
+          {feed && (
+            <section className="mt-6 rounded-md bg-card p-5 shadow-sm">
+              <h2 className="font-display text-xl font-bold">Picked for you</h2>
+              <p className="text-xs text-muted-foreground">Based on what you view, save and buy.</p>
+              <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
+                {feed.map((f) => (
+                  <div key={f.product.id} className="relative">
+                    {f.source === "recommended" && (
+                      <span className="absolute left-2 top-2 z-10 rounded bg-card/90 px-2 py-0.5 text-[10px] font-semibold text-price shadow-sm">
+                        Recommended for You
+                      </span>
+                    )}
+                    <ProductCard product={f.product} />
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
           <section className="my-6 grid gap-4 md:grid-cols-3">
-            {promos.map((c) => (
+            {promos.map((c) => c.slug === "account" ? (
+              <article key={c.t} className="rounded-md bg-card p-5 text-center shadow-sm">
+                <h2 className="font-display text-base font-bold">{user ? `Hi, ${user.email}` : c.t}</h2>
+                <Link to="/auth" className="mt-3 block w-full rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground">
+                  {user ? "Your account" : "Sign in / Create account"}
+                </Link>
+              </article>
+            ) : (
               <article key={c.t} className="rounded-md bg-card p-5 text-center shadow-sm">
                 <h2 className="font-display text-base font-bold">{c.t}</h2>
                 <Link to="/info/$slug" params={{ slug: c.slug }} className="mt-3 block w-full rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground">
