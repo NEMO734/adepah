@@ -137,13 +137,6 @@ export type Database = {
             foreignKeyName: "seller_products_owner_id_fkey"
             columns: ["owner_id"]
             isOneToOne: false
-            referencedRelation: "shop_names"
-            referencedColumns: ["owner_id"]
-          },
-          {
-            foreignKeyName: "seller_products_owner_id_fkey"
-            columns: ["owner_id"]
-            isOneToOne: false
             referencedRelation: "shops"
             referencedColumns: ["owner_id"]
           },
@@ -199,21 +192,7 @@ export type Database = {
       }
     }
     Views: {
-      shop_names: {
-        Row: {
-          name: string | null
-          owner_id: string | null
-        }
-        Insert: {
-          name?: string | null
-          owner_id?: string | null
-        }
-        Update: {
-          name?: string | null
-          owner_id?: string | null
-        }
-        Relationships: []
-      }
+      [_ in never]: never
     }
     Functions: {
       has_role: {
