@@ -15,6 +15,7 @@ import { LocaleProvider } from "../lib/locale";
 import { AuthProvider } from "../lib/auth";
 import { StoreFooter } from "../components/StoreFooter";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { loadSellerProducts } from "../lib/sellerCatalog";
 
 function NotFoundComponent() {
   return (
@@ -77,6 +78,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  loader: () => loadSellerProducts(),
   head: () => ({
     meta: [
       { charSet: "utf-8" },

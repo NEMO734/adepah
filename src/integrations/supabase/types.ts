@@ -95,6 +95,83 @@ export type Database = {
         }
         Relationships: []
       }
+      seller_products: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          image: string
+          owner_id: string
+          price: number
+          regions: string[]
+          shop_name: string
+          stock: number
+          title: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          id: string
+          image?: string
+          owner_id: string
+          price: number
+          regions?: string[]
+          shop_name: string
+          stock?: number
+          title: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          image?: string
+          owner_id?: string
+          price?: number
+          regions?: string[]
+          shop_name?: string
+          stock?: number
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seller_products_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["owner_id"]
+          },
+        ]
+      }
+      shops: {
+        Row: {
+          created_at: string
+          description: string
+          name: string
+          owner_id: string
+          payout_account: string
+          payout_method: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string
+          name: string
+          owner_id: string
+          payout_account?: string
+          payout_method?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          name?: string
+          owner_id?: string
+          payout_account?: string
+          payout_method?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
@@ -124,6 +201,14 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      seller_sales: {
+        Args: never
+        Returns: {
+          gross: number
+          product_id: string
+          units: number
+        }[]
       }
       track_interaction: {
         Args: { _category: string; _points: number }

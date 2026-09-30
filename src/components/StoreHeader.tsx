@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Globe, Menu, MapPin, Search, ShoppingCart, Truck } from "lucide-react";
+import { Globe, Menu, MapPin, Search, ShoppingCart, Truck, Store } from "lucide-react";
 import { useState } from "react";
 
 import { LocationDialog } from "@/components/LocationDialog";
@@ -78,6 +78,9 @@ export function StoreHeader() {
           </select>
         </div>
 
+        <Link to="/seller-dashboard" className="hidden items-center gap-1.5 text-sm font-semibold md:flex">
+          <Store className="size-5" /> Sell on Bazaar
+        </Link>
         <Link to="/courier" className="hidden items-center gap-1.5 text-sm font-semibold md:flex">
           <Truck className="size-5" /> {t("courier")}
         </Link>

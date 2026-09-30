@@ -27,9 +27,9 @@ function shuffle<T>(arr: T[], seed: number) {
 const popularity = (p: Product) => p.rating * Math.log10(p.reviews + 10);
 
 /** Catalogue order = arrival order, so the last entries are the newest. */
-const arrivalIndex = new Map(products.map((p, i) => [p.id, i]));
 
 export function buildFeed(scores: Record<string, number>, total = 20, seed = Date.now()): FeedItem[] {
+  const arrivalIndex = new Map(products.map((p, i) => [p.id, i]));
   const n = Math.min(total, products.length);
   const split = slotSplit(n);
   const used = new Set<string>();

@@ -26,7 +26,7 @@ export function Price({ value }: { value: number }) {
 
 export function ProductCard({ product }: { product: Product }) {
   const { money, t, region } = useLocale();
-  const d = deliveryInfo(region, product.prime);
+  const d = deliveryInfo(region, product.prime, product.regions);
   return (
     <article className="group">
       <Link to="/product/$id" params={{ id: product.id }} className="block">
@@ -47,6 +47,11 @@ export function ProductCard({ product }: { product: Product }) {
         ) : null}
         <h3 className="mt-1 line-clamp-2 text-sm group-hover:text-price">{product.name}</h3>
       </Link>
+      {product.shop ? (
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          Sold by <span className="font-semibold text-foreground">{product.shop}</span>
+        </p>
+      ) : null}
       <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
         <Stars rating={product.rating} />
         <span>{product.reviews.toLocaleString()}</span>
