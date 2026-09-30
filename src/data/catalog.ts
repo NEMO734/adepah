@@ -29,6 +29,10 @@ export type Product = {
   stock: number;
   prime: boolean;
   reviewList?: Review[];
+  /** Seller shop name for marketplace listings. */
+  shop?: string;
+  /** Region codes a seller ships to (empty/undefined = default rules). */
+  regions?: string[];
 };
 
 export type CategorySlug =

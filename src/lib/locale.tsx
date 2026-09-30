@@ -152,8 +152,8 @@ export function Money({ value }: { value: number }) {
 }
 
 /** Delivery estimate for a product in the selected region. */
-export function deliveryInfo(region: Region, prime: boolean) {
+export function deliveryInfo(region: Region, prime: boolean, regions?: string[]) {
   const r = REGIONS[region.country];
-  const eligible = !r.intl || prime;
+  const eligible = regions && regions.length ? regions.includes(region.country) : !r.intl || prime;
   return { eligible, days: r.days, regionName: r.name };
 }
