@@ -139,7 +139,7 @@ function ShopForm({ userId, shop, onSaved, compact }: { userId: string; shop?: S
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     const parsed = shopSchema.safeParse(f);
-    if (!parsed.success) return setErr(parsed.error.issues[0].message);
+    if (!parsed.success) return setErr((parsed.error.issues[0]?.message ?? "Invalid input"));
     setBusy(true);
     const { error } = await supabase.from("shops").upsert({ owner_id: userId, ...parsed.data, updated_at: new Date().toISOString() });
     if (!error && shop && shop.name !== parsed.data.name)
@@ -221,7 +221,7 @@ function AddProductDialog({ shop, onAdded }: { shop: Shop; onAdded: () => void }
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const parsed = productSchema.safeParse(f);
-    if (!parsed.success) return setErr(parsed.error.issues[0].message);
+    if (!parsed.success) return setErr((parsed.error.issues[0]?.message ?? "Invalid input"));
     setBusy(true);
     const msg = await insertProducts(shop, [parsed.data]);
     setBusy(false);
@@ -322,7 +322,7 @@ function CsvUpload({ shop, onDone }: { shop: Shop; onDone: () => void }) {
         image: get("image"),
       });
       if (parsed.success) good.push(parsed.data);
-      else bad.push(`row ${i + 2}: ${parsed.error.issues[0].message}`);
+      else bad.push(`row ${i + 2}: ${(parsed.error.issues[0]?.message ?? "Invalid input")}`);
     });
     if (!good.length) return setMsg({ ok: false, text: `No valid rows. ${bad.slice(0, 3).join("; ")}` });
     setBusy(true);

@@ -35,13 +35,13 @@ export function rowToProduct(r: SellerRow): Product {
     description: `${r.title} — listed by ${r.shop_name} on the marketplace.`,
     stock: r.stock,
     prime: false,
-    regions: r.regions?.length ? r.regions : undefined,
+    ...(r.regions?.length ? { regions: r.regions } : {}),
   };
 }
 
 /** Replace seller listings in the shared catalogue array. */
 export function mergeSellerProducts(rows: SellerRow[]) {
-  for (let i = products.length - 1; i >= 0; i--) if (products[i].shop) products.splice(i, 1);
+  for (let i = products.length - 1; i >= 0; i--) if (products[i]?.shop) products.splice(i, 1);
   for (const r of rows) products.push(rowToProduct(r));
 }
 
