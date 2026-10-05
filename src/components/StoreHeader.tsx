@@ -81,6 +81,11 @@ export function StoreHeader() {
         <Link to="/seller-dashboard" className="hidden items-center gap-1.5 text-sm font-semibold md:flex">
           <Store className="size-5" /> Sell on Bazaar
         </Link>
+        {roles.includes("admin") && (
+          <Link to="/admin" className="flex items-center gap-1.5 text-sm font-semibold">
+            <ShieldCheck className="size-5" /> Admin
+          </Link>
+        )}
         <Link to="/courier" className="hidden items-center gap-1.5 text-sm font-semibold md:flex">
           <Truck className="size-5" /> {t("courier")}
         </Link>
