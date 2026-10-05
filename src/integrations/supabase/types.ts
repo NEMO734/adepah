@@ -56,6 +56,51 @@ export type Database = {
         }
         Relationships: []
       }
+      disputes: {
+        Row: {
+          created_at: string
+          id: string
+          order_id: string
+          reason: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          order_id: string
+          reason: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          order_id?: string
+          reason?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      fee_settings: {
+        Row: {
+          category: string
+          percent: number
+          updated_at: string
+        }
+        Insert: {
+          category: string
+          percent: number
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          percent?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       orders: {
         Row: {
           created_at: string
@@ -105,6 +150,7 @@ export type Database = {
           price: number
           regions: string[]
           shop_name: string
+          sponsored: boolean
           stock: number
           title: string
         }
@@ -117,6 +163,7 @@ export type Database = {
           price: number
           regions?: string[]
           shop_name: string
+          sponsored?: boolean
           stock?: number
           title: string
         }
@@ -129,6 +176,7 @@ export type Database = {
           price?: number
           regions?: string[]
           shop_name?: string
+          sponsored?: boolean
           stock?: number
           title?: string
         }
@@ -150,6 +198,7 @@ export type Database = {
           owner_id: string
           payout_account: string
           payout_method: string
+          status: string
           updated_at: string
         }
         Insert: {
@@ -159,6 +208,7 @@ export type Database = {
           owner_id: string
           payout_account?: string
           payout_method?: string
+          status?: string
           updated_at?: string
         }
         Update: {
@@ -168,6 +218,7 @@ export type Database = {
           owner_id?: string
           payout_account?: string
           payout_method?: string
+          status?: string
           updated_at?: string
         }
         Relationships: []
@@ -195,6 +246,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_exists: { Args: never; Returns: boolean }
+      claim_first_admin: { Args: never; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
