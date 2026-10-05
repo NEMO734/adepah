@@ -263,6 +263,7 @@ export type Database = {
           units: number
         }[]
       }
+      shop_is_live: { Args: { _owner: string }; Returns: boolean }
       track_interaction: {
         Args: { _category: string; _points: number }
         Returns: undefined
