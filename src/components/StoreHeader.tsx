@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Globe, Menu, MapPin, Search, ShoppingCart, Truck, Store } from "lucide-react";
+import { Globe, Menu, MapPin, Search, ShoppingCart, Truck, Store, ShieldCheck } from "lucide-react";
+import { useAuth } from "@/lib/auth";
 import { useState } from "react";
 
 import { LocationDialog } from "@/components/LocationDialog";
@@ -12,6 +13,7 @@ const tab =
 
 export function StoreHeader() {
   const { cartCount, hydrated } = useStore();
+  const { roles } = useAuth();
   const { t, lang, setLang, currency, setCurrency, region } = useLocale();
   const navigate = useNavigate();
   const [q, setQ] = useState("");
