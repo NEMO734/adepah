@@ -14,6 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { Money, REGIONS, type RegionCode } from "@/lib/locale";
 import { upsertLocal, type SellerRow } from "@/lib/sellerCatalog";
+import { feeRate, useFees } from "@/lib/fees";
 
 export const Route = createFileRoute("/seller-dashboard")({
   head: () => ({
@@ -29,7 +30,6 @@ export const Route = createFileRoute("/seller-dashboard")({
   component: SellerDashboard,
 });
 
-const COMMISSION = 0.15;
 const REGION_CODES = Object.keys(REGIONS) as RegionCode[];
 const CAT_SLUGS = categories.map((c) => c.slug) as string[];
 
@@ -362,41 +362,43 @@ function CsvUpload({ shop, onDone }: { shop: Shop; onDone: () => void }) {
 }
 
 function Analytics({ listings, sales }: { listings: SellerRow[]; sales: Record<string, { units: number; gross: number }> }) {
+  const fees = useFees();
   const totals = listings.reduce(
     (a, l) => {
       const s = sales[l.id] ?? { units: 0, gross: 0 };
-      return { units: a.units + s.units, gross: a.gross + s.gross };
+      return { units: a.units + s.units, gross: a.gross + s.gross, fee: a.fee + s.gross * feeRate(fees, l.category) };
     },
-    { units: 0, gross: 0 },
+    { units: 0, gross: 0, fee: 0 },
   );
   return (
     <div className="rounded-lg border bg-card p-6">
       <h2 className="text-lg font-bold">Revenue & referral fees</h2>
-      <p className="text-sm text-muted-foreground">A 15% platform referral fee is deducted automatically from each sale.</p>
+      <p className="text-sm text-muted-foreground">A platform referral fee (set per category, {fees.default}% by default) is deducted automatically from each sale.</p>
       <div className="mt-4 overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="border-b text-left text-muted-foreground">
-            <tr><th className="py-2">Item</th><th>Stock</th><th className="text-right">Units sold</th><th className="text-right">Gross revenue</th><th className="text-right">Referral fee (15%)</th><th className="text-right">Net payout</th></tr>
+            <tr><th className="py-2">Item</th><th>Stock</th><th className="text-right">Units sold</th><th className="text-right">Gross revenue</th><th className="text-right">Referral fee</th><th className="text-right">Net payout</th></tr>
           </thead>
           <tbody>
             {listings.length === 0 && <tr><td colSpan={6} className="py-6 text-center text-muted-foreground">No listings yet.</td></tr>}
             {listings.map((l) => {
               const s = sales[l.id] ?? { units: 0, gross: 0 };
+              const rate = feeRate(fees, l.category);
               return (
                 <tr key={l.id} className="border-b last:border-0">
                   <td className="py-2"><Link to="/product/$id" params={{ id: l.id }} className="hover:text-price hover:underline">{l.title}</Link></td>
                   <td>{l.stock}</td>
                   <td className="text-right">{s.units}</td>
                   <td className="text-right"><Money value={s.gross} /></td>
-                  <td className="text-right text-destructive">−<Money value={s.gross * COMMISSION} /></td>
-                  <td className="text-right font-semibold"><Money value={s.gross * (1 - COMMISSION)} /></td>
+                  <td className="text-right text-destructive">−<Money value={s.gross * rate} /> <span className="text-xs text-muted-foreground">({Math.round(rate * 1000) / 10}%)</span></td>
+                  <td className="text-right font-semibold"><Money value={s.gross * (1 - rate)} /></td>
                 </tr>
               );
             })}
           </tbody>
           {listings.length > 0 && (
             <tfoot className="border-t font-bold">
-              <tr><td className="py-2">Total</td><td /><td className="text-right">{totals.units}</td><td className="text-right"><Money value={totals.gross} /></td><td className="text-right text-destructive">−<Money value={totals.gross * COMMISSION} /></td><td className="text-right"><Money value={totals.gross * (1 - COMMISSION)} /></td></tr>
+              <tr><td className="py-2">Total</td><td /><td className="text-right">{totals.units}</td><td className="text-right"><Money value={totals.gross} /></td><td className="text-right text-destructive">−<Money value={totals.fee} /></td><td className="text-right"><Money value={totals.gross - totals.fee} /></td></tr>
             </tfoot>
           )}
         </table>

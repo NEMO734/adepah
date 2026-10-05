@@ -12,6 +12,7 @@ export type SellerRow = {
   regions: string[];
   image: string;
   created_at: string;
+  sponsored?: boolean;
 };
 
 const FALLBACK_IMG =
@@ -31,7 +32,7 @@ export function rowToProduct(r: SellerRow): Product {
     rating: 0,
     reviews: 0,
     images: [r.image || FALLBACK_IMG],
-    bullets: [`Sold and shipped by ${r.shop_name}`],
+    bullets: [...(r.sponsored ? ["Sponsored listing"] : []), `Sold and shipped by ${r.shop_name}`],
     description: `${r.title} — listed by ${r.shop_name} on the marketplace.`,
     stock: r.stock,
     prime: false,
@@ -42,7 +43,7 @@ export function rowToProduct(r: SellerRow): Product {
 /** Replace seller listings in the shared catalogue array. */
 export function mergeSellerProducts(rows: SellerRow[]) {
   for (let i = products.length - 1; i >= 0; i--) if (products[i]?.shop) products.splice(i, 1);
-  for (const r of rows) products.push(rowToProduct(r));
+  for (const r of [...rows].sort((a, b) => Number(!!b.sponsored) - Number(!!a.sponsored))) products.push(rowToProduct(r));
 }
 
 export function upsertLocal(row: SellerRow) {

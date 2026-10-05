@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Globe, Menu, MapPin, Search, ShoppingCart, Truck, Store } from "lucide-react";
+import { Globe, Menu, MapPin, Search, ShoppingCart, Truck, Store, ShieldCheck } from "lucide-react";
+import { useAuth } from "@/lib/auth";
 import { useState } from "react";
 
 import { LocationDialog } from "@/components/LocationDialog";
@@ -12,6 +13,7 @@ const tab =
 
 export function StoreHeader() {
   const { cartCount, hydrated } = useStore();
+  const { roles } = useAuth();
   const { t, lang, setLang, currency, setCurrency, region } = useLocale();
   const navigate = useNavigate();
   const [q, setQ] = useState("");
@@ -81,6 +83,11 @@ export function StoreHeader() {
         <Link to="/seller-dashboard" className="hidden items-center gap-1.5 text-sm font-semibold md:flex">
           <Store className="size-5" /> Sell on Bazaar
         </Link>
+        {roles.includes("admin") && (
+          <Link to="/admin" className="flex items-center gap-1.5 text-sm font-semibold">
+            <ShieldCheck className="size-5" /> Admin
+          </Link>
+        )}
         <Link to="/courier" className="hidden items-center gap-1.5 text-sm font-semibold md:flex">
           <Truck className="size-5" /> {t("courier")}
         </Link>
