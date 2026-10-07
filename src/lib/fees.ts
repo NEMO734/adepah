@@ -15,7 +15,7 @@ export async function fetchFees(): Promise<FeeMap> {
 
 /** Fee as a fraction (0.15) for a category. */
 export const feeRate = (fees: FeeMap, category?: string) =>
-  ((category && fees[category] !== undefined ? fees[category] : fees.default) ?? DEFAULT_FEE) / 100;
+  ((category && fees[category] !== undefined ? fees[category] : fees["default"]) ?? DEFAULT_FEE) / 100;
 
 export function useFees() {
   const [fees, setFees] = useState<FeeMap>({ default: DEFAULT_FEE });
