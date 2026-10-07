@@ -373,7 +373,7 @@ function Analytics({ listings, sales }: { listings: SellerRow[]; sales: Record<s
   return (
     <div className="rounded-lg border bg-card p-6">
       <h2 className="text-lg font-bold">Revenue & referral fees</h2>
-      <p className="text-sm text-muted-foreground">A platform referral fee (set per category, {fees.default}% by default) is deducted automatically from each sale.</p>
+      <p className="text-sm text-muted-foreground">A platform referral fee (set per category, {fees["default"]}% by default) is deducted automatically from each sale.</p>
       <div className="mt-4 overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="border-b text-left text-muted-foreground">

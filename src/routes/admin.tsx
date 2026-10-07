@@ -253,7 +253,7 @@ function Fees({ fees, reload }: { fees: FeeMap; reload: () => void }) {
           <div key={k} className="flex items-center justify-between gap-3">
             <label htmlFor={`fee-${k}`} className="capitalize">{k === "default" ? "General (default)" : categories.find((c) => c.slug === k)?.slug}</label>
             <div className="flex items-center gap-1">
-              <Input id={`fee-${k}`} type="number" min={0} max={50} step={0.5} className="w-24" placeholder={String(fees.default)} value={draft[k] ?? ""} onChange={(e) => setDraft({ ...draft, [k]: e.target.value })} />
+              <Input id={`fee-${k}`} type="number" min={0} max={50} step={0.5} className="w-24" placeholder={String(fees["default"])} value={draft[k] ?? ""} onChange={(e) => setDraft({ ...draft, [k]: e.target.value })} />
               <span>%</span>
             </div>
           </div>
