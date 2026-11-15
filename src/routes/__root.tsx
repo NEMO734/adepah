@@ -8,7 +8,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { StoreProvider } from "../lib/store";
@@ -16,22 +16,26 @@ import { LocaleProvider } from "../lib/locale";
 import { AuthProvider } from "../lib/auth";
 import { StoreFooter } from "../components/StoreFooter";
 import { loadSellerProducts } from "../lib/sellerCatalog";
+import { P5RouteTransition } from "../components/p5/P5RouteTransition";
+import { RansomText } from "../components/p5/RansomText";
+import { initP5AudioDelegation } from "../lib/p5-sfx";
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 p5-halftone">
+      <div className="p5-panel max-w-lg p-8 text-center">
+        <div className="inline-block bg-[#e60012] border-2 border-white px-4 py-1 -rotate-3 font-comic text-5xl text-[#ffe600] shadow-[4px_4px_0_#000]">
+          404 // DEAD END
+        </div>
+        <div className="mt-5 flex justify-center">
+          <RansomText text="PAGE NOT FOUND" size="md" />
+        </div>
+        <p className="mt-4 text-sm text-muted-foreground">
+          The route you&apos;re looking for doesn&apos;t exist or has vanished into Mementos.
         </p>
         <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Go home
+          <Link to="/" className="p5-btn-primary">
+            ▶ Return to Base
           </Link>
         </div>
       </div>
@@ -44,29 +48,26 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 p5-halftone">
+      <div className="p5-panel max-w-lg p-8 text-center">
+        <div className="flex justify-center">
+          <RansomText text="SYSTEM AMBUSH" size="md" />
+        </div>
+        <p className="mt-3 text-sm text-muted-foreground">
+          Something went wrong loading this page. Try refreshing or head back home.
         </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
           <button
             onClick={() => {
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="p5-btn-primary"
           >
-            Try again
+            ▶ Try Again
           </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            Go home
+          <a href="/" className="p5-btn-secondary">
+            Go Home
           </a>
         </div>
       </div>
@@ -80,10 +81,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Marketly — shop and track deliveries" },
-      { name: "description", content: "Demo store: browse, buy and watch your delivery live." },
-      { property: "og:title", content: "Marketly — shop and track deliveries" },
-      { property: "og:description", content: "Demo store: browse, buy and watch your delivery live." },
+      { title: "Marketly — Phantom Deals & Live Delivery Radar" },
+      { name: "description", content: "Browse, steal the deals, and track your delivery live in high-contrast style." },
+      { property: "og:title", content: "Marketly — Phantom Deals & Live Delivery Radar" },
+      { property: "og:description", content: "Browse, steal the deals, and track your delivery live." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -93,9 +94,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Hind:wght@400;500;600&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Anton&family=Bangers&family=Bebas+Neue&family=Chakra+Petch:ital,wght@0,400;0,600;0,700;1,700&display=swap",
       },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
@@ -109,11 +111,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className="dark">
       <head>
         <HeadContent />
       </head>
-      <body>
+      <body className="bg-[#070607] text-foreground antialiased selection:bg-[#e60012] selection:text-[#ffe600]">
         {children}
         <Scripts />
       </body>
@@ -124,16 +126,20 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
+  useEffect(() => {
+    return initP5AudioDelegation();
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <LocaleProvider>
-      <AuthProvider>
-      <StoreProvider>
-        <Outlet />
-        <StoreFooter />
-      </StoreProvider>
-      </AuthProvider>
+        <AuthProvider>
+          <StoreProvider>
+            <P5RouteTransition />
+            <Outlet />
+            <StoreFooter />
+          </StoreProvider>
+        </AuthProvider>
       </LocaleProvider>
     </QueryClientProvider>
   );

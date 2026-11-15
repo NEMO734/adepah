@@ -1,6 +1,8 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 
 import { StoreHeader } from "@/components/StoreHeader";
+import { RansomText } from "@/components/p5/RansomText";
+import { P5Star } from "@/components/p5/P5StarBurst";
 import { infoPages } from "@/data/info";
 
 export const Route = createFileRoute("/info/$slug")({
@@ -29,11 +31,17 @@ export const Route = createFileRoute("/info/$slug")({
 
 function InfoNotFound() {
   return (
-    <div className="min-h-screen bg-background font-sans text-foreground">
+    <div className="min-h-screen font-sans text-foreground">
       <StoreHeader />
       <main className="mx-auto max-w-2xl px-4 py-16 text-center">
-        <h1 className="font-display text-2xl font-bold">Page not found</h1>
-        <Link to="/" className="mt-4 inline-block text-price hover:underline">Back to home</Link>
+        <div className="p5-panel p-8">
+          <div className="flex justify-center">
+            <RansomText text="PAGE NOT FOUND" size="md" />
+          </div>
+          <Link to="/" className="p5-btn-primary mt-6">
+            ▶ Back to home
+          </Link>
+        </div>
       </main>
     </div>
   );
@@ -42,14 +50,23 @@ function InfoNotFound() {
 function InfoPage() {
   const { page } = Route.useLoaderData();
   return (
-    <div className="min-h-screen bg-background font-sans text-foreground">
+    <div className="min-h-screen font-sans text-foreground">
       <StoreHeader />
       <main className="mx-auto max-w-2xl px-4 py-10">
-        <h1 className="font-display text-3xl font-bold">{page.title}</h1>
-        <div className="mt-4 space-y-3 rounded-md bg-card p-6 text-sm shadow-sm">
-          {page.body.map((p) => <p key={p}>{p}</p>)}
+        <div className="flex items-center gap-3">
+          <P5Star className="size-7" spin />
+          <RansomText text={page.title} as="h1" size="lg" />
         </div>
-        <Link to="/" className="mt-6 inline-block text-sm text-price hover:underline">← Continue shopping</Link>
+        <div className="p5-panel mt-6 space-y-4 p-6 text-sm leading-relaxed text-white/90">
+          {page.body.map((p) => (
+            <p key={p} className="border-l-2 border-[#e60012] pl-3">
+              {p}
+            </p>
+          ))}
+        </div>
+        <Link to="/" className="p5-btn-secondary mt-6 text-xs">
+          ← Continue shopping
+        </Link>
       </main>
     </div>
   );

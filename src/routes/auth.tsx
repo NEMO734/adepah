@@ -2,8 +2,11 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { StoreHeader } from "@/components/StoreHeader";
+import { RansomText } from "@/components/p5/RansomText";
+import { P5Star } from "@/components/p5/P5StarBurst";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
+import { playStamp } from "@/lib/p5-sfx";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -38,6 +41,7 @@ function AuthPage() {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       setBusy(false);
       if (error) return setMsg(error.message);
+      playStamp();
       navigate({ to: "/" });
     } else {
       const { error } = await supabase.auth.signUp({
@@ -47,53 +51,133 @@ function AuthPage() {
       });
       setBusy(false);
       if (error) return setMsg(error.message);
+      playStamp();
       setMsg("Check your email to confirm your account, then sign in.");
     }
   };
 
   return (
-    <div className="min-h-screen bg-background font-sans text-foreground">
+    <div className="min-h-screen font-sans text-foreground">
       <StoreHeader />
-      <main className="mx-auto max-w-sm px-3 py-10">
+      <main className="mx-auto max-w-md px-4 py-12">
         {user ? (
-          <div className="rounded-md bg-card p-6 shadow-sm">
-            <h1 className="font-display text-2xl font-bold">Your account</h1>
-            <p className="mt-2 text-sm text-muted-foreground">{user.email}</p>
-            <p className="mt-1 text-sm">Role: <span className="font-semibold capitalize">{roles.join(", ") || "shopper"}</span></p>
-            <div className="mt-5 flex gap-2">
-              <Link to="/orders" className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground">Your orders</Link>
-              <button onClick={signOut} className="rounded-full border border-border px-4 py-2 text-sm">Sign out</button>
+          <div className="p5-panel p-8">
+            <div className="flex items-center gap-2">
+              <P5Star className="size-6" spin />
+              <RansomText text="YOUR ACCOUNT" as="h1" size="md" />
+            </div>
+            <p className="mt-4 border-l-4 border-[#ffe600] bg-[#09080a] p-3 font-mono text-sm text-white">
+              {user.email}
+            </p>
+            <p className="mt-3 font-display text-sm uppercase tracking-wider">
+              Role:{" "}
+              <span className="bg-[#e60012] px-2 py-0.5 text-[#ffe600] -skew-x-6 inline-block">
+                {roles.join(", ") || "shopper"}
+              </span>
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link to="/orders" className="p5-btn-yellow text-xs">
+                ▶ Your orders
+              </Link>
+              <button onClick={signOut} className="p5-btn-secondary text-xs">
+                Sign out
+              </button>
             </div>
           </div>
         ) : (
-          <form onSubmit={submit} className="space-y-4 rounded-md bg-card p-6 shadow-sm">
-            <h1 className="font-display text-2xl font-bold">{mode === "in" ? "Sign in" : "Create account"}</h1>
+          <form onSubmit={submit} className="p5-panel space-y-5 p-8">
+            <div className="inline-flex items-center gap-2 border-2 border-white bg-[#e60012] px-2.5 py-0.5 font-display text-[11px] uppercase tracking-widest text-[#ffe600] -rotate-2">
+              <P5Star className="size-3.5" spin /> I AM THOU, THOU ART I // CONFIDANT PACT
+            </div>
+
+            <RansomText
+              text={mode === "in" ? "SIGN IN" : "CREATE ACCOUNT"}
+              as="h1"
+              size="md"
+            />
+
             {mode === "up" && (
-              <label className="block text-sm font-medium">Your name
-                <input required value={name} onChange={(e) => setName(e.target.value)} className="mt-1 w-full rounded border border-border bg-background px-3 py-2" />
+              <label className="block text-sm font-bold">
+                <span className="font-display text-xs uppercase tracking-wider text-[#ffe600]">Your name</span>
+                <input
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="p5-input mt-1 w-full"
+                />
               </label>
             )}
-            <label className="block text-sm font-medium">Email
-              <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1 w-full rounded border border-border bg-background px-3 py-2" />
+
+            <label className="block text-sm font-bold">
+              <span className="font-display text-xs uppercase tracking-wider text-[#ffe600]">Email</span>
+              <input
+                required
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="p5-input mt-1 w-full"
+              />
             </label>
-            <label className="block text-sm font-medium">Password
-              <input required type="password" minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1 w-full rounded border border-border bg-background px-3 py-2" />
+
+            <label className="block text-sm font-bold">
+              <span className="font-display text-xs uppercase tracking-wider text-[#ffe600]">Password</span>
+              <input
+                required
+                type="password"
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="p5-input mt-1 w-full"
+              />
             </label>
+
             {mode === "up" && (
-              <fieldset className="text-sm">
-                <legend className="font-medium">I want to</legend>
-                <div className="mt-1 flex gap-4">
-                  <label className="flex items-center gap-1"><input type="radio" checked={role === "shopper"} onChange={() => setRole("shopper")} /> Shop</label>
-                  <label className="flex items-center gap-1"><input type="radio" checked={role === "seller"} onChange={() => setRole("seller")} /> Sell</label>
+              <fieldset className="border-2 border-white/30 bg-[#09080a] p-3 text-sm">
+                <legend className="px-2 font-display text-xs uppercase tracking-wider text-[#ffe600]">
+                  I want to
+                </legend>
+                <div className="mt-1 flex gap-6 font-display uppercase tracking-wider">
+                  <label className="flex cursor-pointer items-center gap-2">
+                    <input
+                      type="radio"
+                      checked={role === "shopper"}
+                      onChange={() => setRole("shopper")}
+                      className="accent-[#e60012]"
+                    />
+                    Shop
+                  </label>
+                  <label className="flex cursor-pointer items-center gap-2">
+                    <input
+                      type="radio"
+                      checked={role === "seller"}
+                      onChange={() => setRole("seller")}
+                      className="accent-[#e60012]"
+                    />
+                    Sell
+                  </label>
                 </div>
               </fieldset>
             )}
-            {msg && <p className="rounded bg-secondary p-2 text-xs">{msg}</p>}
-            <button disabled={busy} className="w-full rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-50">
-              {busy ? "Please wait…" : mode === "in" ? "Sign in" : "Create account"}
+
+            {msg && (
+              <p className="border-l-4 border-[#ffe600] bg-[#181418] p-3 text-xs font-bold text-[#ffe600]">
+                {msg}
+              </p>
+            )}
+
+            <button disabled={busy} className="p5-btn-yellow w-full text-sm disabled:opacity-50">
+              ▶ {busy ? "Please wait…" : mode === "in" ? "Sign in" : "Create account"}
             </button>
-            <button type="button" onClick={() => { setMode(mode === "in" ? "up" : "in"); setMsg(null); }} className="w-full text-sm text-price hover:underline">
-              {mode === "in" ? "New here? Create an account" : "Already have an account? Sign in"}
+
+            <button
+              type="button"
+              onClick={() => {
+                setMode(mode === "in" ? "up" : "in");
+                setMsg(null);
+              }}
+              className="w-full font-display text-xs uppercase tracking-wider text-[#ffe600] hover:underline"
+            >
+              {mode === "in" ? "▶ New here? Create an account" : "▶ Already have an account? Sign in"}
             </button>
           </form>
         )}

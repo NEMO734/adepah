@@ -1,46 +1,97 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Globe, Menu, MapPin, Search, ShoppingCart, Truck, Store, ShieldCheck } from "lucide-react";
-import { useAuth } from "@/lib/auth";
+import { Globe, MapPin, Search, ShoppingCart, Truck, Store, ShieldCheck, Volume2, VolumeX, User } from "lucide-react";
+import { motion } from "motion/react";
 import { useState } from "react";
 
+import { useAuth } from "@/lib/auth";
 import { LocationDialog } from "@/components/LocationDialog";
 import { categories } from "@/data/catalog";
 import { CURRENCIES, LANGS, REGIONS, useLocale, type Currency, type Lang } from "@/lib/locale";
 import { useStore } from "@/lib/store";
-
-const tab =
-  "block whitespace-nowrap rounded px-2 py-1 hover:outline hover:outline-nav-foreground/40";
+import { useP5Audio } from "@/lib/p5-sfx";
+import { P5Star } from "@/components/p5/P5StarBurst";
 
 export function StoreHeader() {
   const { cartCount, hydrated } = useStore();
-  const { roles } = useAuth();
+  const { user, roles } = useAuth();
   const { t, lang, setLang, currency, setCurrency, region } = useLocale();
+  const { muted, toggle } = useP5Audio();
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const [locOpen, setLocOpen] = useState(false);
+  const [hoveredTab, setHoveredTab] = useState<string | null>(null);
+  const [hoveredCmd, setHoveredCmd] = useState<string | null>(null);
+
+  const navItems = [
+    { id: "all", label: t("all"), to: "/search" as const, search: { q: "" } },
+    { id: "deals", label: `★ ${t("deals")}`, to: "/c/$category" as const, params: { category: "deals" } },
+    ...categories.map((c) => ({
+      id: c.slug,
+      label: c.title,
+      to: "/c/$category" as const,
+      params: { category: c.slug },
+    })),
+    { id: "gift-cards", label: t("giftCards"), to: "/info/$slug" as const, params: { slug: "gift-cards" } },
+    { id: "help", label: t("help"), to: "/info/$slug" as const, params: { slug: "help" } },
+    { id: "orders-tab", label: t("yourOrders"), to: "/orders" as const },
+  ];
 
   return (
-    <header className="bg-primary text-primary-foreground">
-      <div className="mx-auto flex max-w-[1500px] items-center gap-3 px-3 py-2.5">
-        <Link to="/" className="font-display text-2xl font-extrabold tracking-tight">
-          marketly<span className="text-accent">.</span>
+    <header className="relative z-40 border-b-4 border-white bg-[#080808] text-white shadow-[0_6px_0_#e60012]">
+      {/* Top Crimson Diagonal Accent Tape */}
+      <div className="p5-stripes h-2 w-full border-b-2 border-white" />
+
+      {/* Main Command Bar */}
+      <div className="mx-auto flex max-w-[1540px] flex-wrap items-center gap-3 px-3 py-3">
+        {/* Ransom-Note Cutout Brand Logo */}
+        <Link
+          to="/"
+          className="group relative flex items-center gap-1.5 pr-2 select-none"
+          aria-label="Marketly Home"
+        >
+          <P5Star className="size-7 transition-transform duration-300 group-hover:rotate-90 group-hover:scale-125" spin />
+          <div className="flex items-center font-display text-2xl sm:text-3xl tracking-wider uppercase">
+            <span className="bg-[#e60012] text-white border-2 border-white px-1.5 -rotate-3 shadow-[3px_3px_0_#000]">
+              M
+            </span>
+            <span className="bg-white text-[#080808] border-2 border-[#080808] px-1 rotate-2 -ml-0.5">
+              A
+            </span>
+            <span className="bg-[#080808] text-white border-2 border-white px-1 -rotate-2 -ml-0.5">
+              R
+            </span>
+            <span className="bg-[#e60012] text-[#ffe600] border-2 border-white px-1 rotate-3 -ml-0.5">
+              K
+            </span>
+            <span className="bg-white text-[#080808] border-2 border-[#080808] px-1 -rotate-2 -ml-0.5">
+              E
+            </span>
+            <span className="text-white px-0.5 drop-shadow-[2px_2px_0_#e60012] rotate-2">
+              TLY
+            </span>
+          </div>
         </Link>
+
+        {/* Tactical Target Location Selector */}
         <button
           type="button"
           onClick={() => setLocOpen(true)}
-          className="hidden items-start gap-1 rounded px-2 py-1 text-left hover:outline hover:outline-primary-foreground/40 sm:flex"
+          className="hidden items-center gap-2 border-2 border-white bg-[#141114] px-3 py-1 text-left -skew-x-6 hover:border-[#ffe600] hover:bg-[#e60012] transition-colors sm:flex shadow-[3px_3px_0_#e60012]"
         >
-          <MapPin className="mt-2.5 size-4 shrink-0" />
-          <span className="leading-tight">
-            <span className="block text-[11px] text-primary-foreground/70">{t("deliverTo")}</span>
-            <span className="block max-w-[140px] truncate text-sm font-semibold">
+          <MapPin className="size-4 shrink-0 text-[#ffe600]" />
+          <span className="skew-x-6 leading-tight">
+            <span className="block font-display text-[10px] uppercase tracking-widest text-white/75">
+              {t("deliverTo")}
+            </span>
+            <span className="block max-w-[130px] truncate font-display text-xs tracking-wider text-[#ffe600]">
               {REGIONS[region.country].name} {region.zip}
             </span>
           </span>
         </button>
 
+        {/* Slash Search Bar */}
         <form
-          className="flex min-w-0 flex-1 overflow-hidden rounded-md focus-within:outline focus-within:outline-2 focus-within:outline-accent"
+          className="relative flex min-w-[200px] flex-1 items-stretch -skew-x-6 border-2 border-white bg-[#0d0b0e] shadow-[5px_5px_0_#e60012] focus-within:border-[#ffe600] focus-within:shadow-[6px_6px_0_#ffe600] transition-all"
           onSubmit={(e) => {
             e.preventDefault();
             navigate({ to: "/search", search: { q } });
@@ -51,96 +102,210 @@ export function StoreHeader() {
             onChange={(e) => setQ(e.target.value)}
             placeholder={t("search")}
             aria-label={t("search")}
-            className="min-w-0 flex-1 bg-card px-3 py-2 text-sm text-card-foreground outline-none"
+            className="min-w-0 flex-1 skew-x-6 bg-transparent px-4 py-2 font-sans text-sm font-semibold text-white placeholder:text-white/50 outline-none"
           />
-          <button type="submit" aria-label="Search" className="bg-accent px-4 text-accent-foreground transition-colors hover:brightness-95">
-            <Search className="size-5" />
+          <button
+            type="submit"
+            aria-label="Search"
+            className="flex items-center gap-1.5 border-l-2 border-white bg-[#e60012] px-5 font-display text-sm uppercase tracking-wider text-white transition-colors hover:bg-[#ffe600] hover:text-[#080808]"
+          >
+            <Search className="size-4 skew-x-6" />
+            <span className="hidden skew-x-6 sm:inline">GO</span>
           </button>
         </form>
 
-        <div className="hidden items-center gap-1 md:flex">
-          <Globe className="size-4" />
+        {/* Locale & Audio HUD Controls */}
+        <div className="hidden items-center gap-1.5 border-2 border-white/80 bg-[#121013] px-2.5 py-1 -skew-x-6 xl:flex">
+          <Globe className="size-3.5 text-[#ffe600] skew-x-6" />
           <select
             aria-label={t("language")}
             value={lang}
             onChange={(e) => setLang(e.target.value as Lang)}
-            className="rounded bg-transparent text-sm font-semibold outline-none [&>option]:text-foreground"
+            className="skew-x-6 bg-transparent font-display text-xs tracking-wider text-white outline-none cursor-pointer [&>option]:bg-[#080808] [&>option]:text-white"
           >
-            {LANGS.map((l) => <option key={l.code} value={l.code}>{l.code.toUpperCase()}</option>)}
+            {LANGS.map((l) => (
+              <option key={l.code} value={l.code}>
+                {l.code.toUpperCase()}
+              </option>
+            ))}
           </select>
+          <span className="text-white/40">|</span>
           <select
             aria-label={t("currency")}
             value={currency}
             onChange={(e) => setCurrency(e.target.value as Currency)}
-            className="rounded bg-transparent text-sm font-semibold outline-none [&>option]:text-foreground"
+            className="skew-x-6 bg-transparent font-display text-xs tracking-wider text-[#ffe600] outline-none cursor-pointer [&>option]:bg-[#080808] [&>option]:text-white"
           >
             {(Object.keys(CURRENCIES) as Currency[]).map((c) => (
-              <option key={c} value={c}>{c} {CURRENCIES[c].symbol}</option>
+              <option key={c} value={c}>
+                {c} {CURRENCIES[c].symbol}
+              </option>
             ))}
           </select>
         </div>
 
-        <Link to="/seller-dashboard" className="hidden items-center gap-1.5 text-sm font-semibold md:flex">
-          <Store className="size-5" /> Sell on Bazaar
-        </Link>
-        {roles.includes("admin") && (
-          <Link to="/admin" className="flex items-center gap-1.5 text-sm font-semibold">
-            <ShieldCheck className="size-5" /> Admin
+        {/* SFX Mute / Unmute Button */}
+        <button
+          type="button"
+          onClick={toggle}
+          title={muted ? "Unmute Persona 5 UI Sound Effects" : "Mute Persona 5 UI Sound Effects"}
+          className={`flex items-center gap-1 border-2 px-2.5 py-1.5 font-display text-xs uppercase tracking-wider -skew-x-6 transition-all ${
+            muted
+              ? "border-white/50 bg-[#141215] text-white/60 hover:border-white hover:text-white"
+              : "border-white bg-[#ffe600] text-[#080808] shadow-[3px_3px_0_#e60012]"
+          }`}
+        >
+          {muted ? <VolumeX className="size-4 skew-x-6" /> : <Volume2 className="size-4 skew-x-6" />}
+          <span className="hidden skew-x-6 sm:inline">{muted ? "SFX OFF" : "SFX ON"}</span>
+        </button>
+
+        {/* Command Strip Action Blades with Shared-Layout Flying Reticle */}
+        <div
+          className="flex items-center gap-2"
+          onMouseLeave={() => setHoveredCmd(null)}
+        >
+          <Link
+            to="/seller-dashboard"
+            onMouseEnter={() => setHoveredCmd("sell")}
+            className="relative hidden items-center gap-1.5 border-2 border-white bg-[#141114] px-3 py-1.5 font-display text-xs uppercase tracking-wider text-white -skew-x-6 md:flex"
+          >
+            {hoveredCmd === "sell" && (
+              <motion.span
+                layoutId="p5-cmd-reticle"
+                className="absolute inset-0 -z-10 bg-[#e60012]"
+                transition={{ type: "spring", stiffness: 520, damping: 32 }}
+              />
+            )}
+            <Store className="size-4 skew-x-6 text-[#ffe600]" />
+            <span className="skew-x-6">Sell on Bazaar</span>
           </Link>
-        )}
-        <Link to="/courier" className="hidden items-center gap-1.5 text-sm font-semibold md:flex">
-          <Truck className="size-5" /> {t("courier")}
-        </Link>
-        <Link to="/orders" className="hidden leading-tight lg:block">
-          <div className="text-[11px] text-primary-foreground/70">{t("returns")}</div>
-          <div className="text-sm font-semibold">{t("andOrders")}</div>
-        </Link>
-        <Link to="/cart" className="flex items-end gap-1" aria-label={t("cart")}>
-          <span className="relative">
-            <ShoppingCart className="size-7" />
-            <span className="absolute -top-1 left-4 font-display text-sm font-bold text-accent">
-              {hydrated ? cartCount : 0}
+
+          {roles.includes("admin") && (
+            <Link
+              to="/admin"
+              onMouseEnter={() => setHoveredCmd("admin")}
+              className="relative flex items-center gap-1 border-2 border-[#ffe600] bg-[#e60012] px-3 py-1.5 font-display text-xs uppercase tracking-wider text-white -skew-x-6"
+            >
+              {hoveredCmd === "admin" && (
+                <motion.span
+                  layoutId="p5-cmd-reticle"
+                  className="absolute inset-0 -z-10 bg-white mix-blend-difference"
+                  transition={{ type: "spring", stiffness: 520, damping: 32 }}
+                />
+              )}
+              <ShieldCheck className="size-4 skew-x-6 text-[#ffe600]" />
+              <span className="skew-x-6">Admin</span>
+            </Link>
+          )}
+
+          <Link
+            to="/courier"
+            onMouseEnter={() => setHoveredCmd("courier")}
+            className="relative hidden items-center gap-1.5 border-2 border-white bg-[#141114] px-3 py-1.5 font-display text-xs uppercase tracking-wider text-white -skew-x-6 md:flex"
+          >
+            {hoveredCmd === "courier" && (
+              <motion.span
+                layoutId="p5-cmd-reticle"
+                className="absolute inset-0 -z-10 bg-[#e60012]"
+                transition={{ type: "spring", stiffness: 520, damping: 32 }}
+              />
+            )}
+            <Truck className="size-4 skew-x-6 text-[#ffe600]" />
+            <span className="skew-x-6">{t("courier")}</span>
+          </Link>
+
+          <Link
+            to="/orders"
+            onMouseEnter={() => setHoveredCmd("orders")}
+            className="relative hidden border-2 border-white bg-[#141114] px-3 py-1 leading-tight -skew-x-6 lg:block"
+          >
+            {hoveredCmd === "orders" && (
+              <motion.span
+                layoutId="p5-cmd-reticle"
+                className="absolute inset-0 -z-10 bg-[#e60012]"
+                transition={{ type: "spring", stiffness: 520, damping: 32 }}
+              />
+            )}
+            <div className="skew-x-6 font-display text-[10px] uppercase tracking-widest text-white/75">
+              {t("returns")}
+            </div>
+            <div className="skew-x-6 font-display text-xs uppercase tracking-wider text-[#ffe600]">
+              {t("andOrders")}
+            </div>
+          </Link>
+
+          <Link
+            to="/auth"
+            onMouseEnter={() => setHoveredCmd("auth")}
+            className="relative hidden items-center gap-1 border-2 border-white bg-[#141114] px-2.5 py-1.5 font-display text-xs uppercase tracking-wider text-white -skew-x-6 sm:flex"
+          >
+            {hoveredCmd === "auth" && (
+              <motion.span
+                layoutId="p5-cmd-reticle"
+                className="absolute inset-0 -z-10 bg-[#e60012]"
+                transition={{ type: "spring", stiffness: 520, damping: 32 }}
+              />
+            )}
+            <User className="size-4 skew-x-6 text-[#ffe600]" />
+            <span className="skew-x-6">{user ? "Account" : "Sign In"}</span>
+          </Link>
+
+          {/* High-Impact Cart Blade */}
+          <Link
+            to="/cart"
+            aria-label={t("cart")}
+            className="group relative flex items-center gap-2 border-2 border-white bg-[#e60012] px-3.5 py-1.5 text-white -skew-x-6 shadow-[4px_4px_0_#ffe600] transition-transform hover:scale-105 hover:bg-[#ffe600] hover:text-[#080808] hover:border-[#080808]"
+          >
+            <span className="relative skew-x-6 flex items-center">
+              <ShoppingCart className="size-5" />
+              <span className="ml-1.5 border border-[#080808] bg-[#ffe600] px-1.5 py-0.2 font-display text-xs font-extrabold text-[#080808] group-hover:bg-[#e60012] group-hover:text-white">
+                {hydrated ? cartCount : 0}
+              </span>
             </span>
-          </span>
-          <span className="hidden text-sm font-semibold sm:inline">{t("cart")}</span>
-        </Link>
+            <span className="hidden skew-x-6 font-display text-xs uppercase tracking-wider sm:inline">
+              {t("cart")}
+            </span>
+          </Link>
+        </div>
       </div>
 
-      <nav className="bg-nav text-nav-foreground">
-        <ul className="mx-auto flex max-w-[1500px] items-center gap-1 overflow-x-auto px-3 py-1.5 text-sm">
-          <li>
-            <Link to="/search" search={{ q: "" }} className={`${tab} flex items-center gap-1 font-semibold`}>
-              <Menu className="size-4" /> {t("all")}
-            </Link>
-          </li>
-          <li>
-            <Link to="/c/$category" params={{ category: "deals" }} className={tab} activeProps={{ className: "outline outline-nav-foreground/60" }}>
-              {t("deals")}
-            </Link>
-          </li>
-          {categories.map((c) => (
-            <li key={c.slug}>
-              <Link to="/c/$category" params={{ category: c.slug }} className={tab} activeProps={{ className: "outline outline-nav-foreground/60" }}>
-                {c.title}
+      {/* Bottom Diagonal Department Strip with Flying P5 Target Reticle */}
+      <nav
+        className="border-t-2 border-white bg-[#100d10] text-white"
+        onMouseLeave={() => setHoveredTab(null)}
+      >
+        <ul className="mx-auto flex max-w-[1540px] items-center gap-1.5 overflow-x-auto px-3 py-2 text-xs">
+          {navItems.map((item) => (
+            <li key={item.id} className="relative shrink-0">
+              <Link
+                to={item.to}
+                {...("params" in item ? { params: item.params } : {})}
+                {...("search" in item ? { search: item.search } : {})}
+                onMouseEnter={() => setHoveredTab(item.id)}
+                activeProps={{
+                  className: "!bg-[#ffe600] !text-[#080808] !border-[#080808] shadow-[3px_3px_0_#e60012]",
+                }}
+                className="relative z-10 block border border-white/35 bg-[#080808]/90 px-3 py-1 font-display text-xs uppercase tracking-wider text-white -skew-x-12 transition-colors hover:text-[#080808]"
+              >
+                {hoveredTab === item.id && (
+                  <motion.span
+                    layoutId="p5-nav-reticle"
+                    className="absolute inset-0 -z-10 bg-white border-2 border-[#e60012] shadow-[4px_4px_0_#e60012]"
+                    transition={{ type: "spring", stiffness: 550, damping: 30 }}
+                  />
+                )}
+                <span className="inline-block skew-x-12">{item.label}</span>
               </Link>
             </li>
           ))}
-          <li>
-            <Link to="/info/$slug" params={{ slug: "gift-cards" }} className={tab} activeProps={{ className: "outline outline-nav-foreground/60" }}>
-              {t("giftCards")}
-            </Link>
-          </li>
-          <li>
-            <Link to="/info/$slug" params={{ slug: "help" }} className={tab} activeProps={{ className: "outline outline-nav-foreground/60" }}>
-              {t("help")}
-            </Link>
-          </li>
-          <li>
-            <Link to="/orders" className={tab}>{t("yourOrders")}</Link>
-          </li>
-          <li className="md:hidden">
-            <button onClick={() => setLocOpen(true)} className={tab}>
-              {t("deliverTo")}: {region.country}
+          <li className="md:hidden shrink-0">
+            <button
+              onClick={() => setLocOpen(true)}
+              className="border border-[#ffe600] bg-[#e60012] px-3 py-1 font-display text-xs uppercase tracking-wider text-white -skew-x-12"
+            >
+              <span className="inline-block skew-x-12">
+                {t("deliverTo")}: {region.country}
+              </span>
             </button>
           </li>
         </ul>

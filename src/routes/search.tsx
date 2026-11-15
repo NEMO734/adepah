@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { ProductCard } from "@/components/ProductCard";
 import { StoreHeader } from "@/components/StoreHeader";
+import { RansomText } from "@/components/p5/RansomText";
 import { searchProducts } from "@/data/catalog";
 
 export const Route = createFileRoute("/search")({
@@ -26,19 +27,28 @@ function SearchPage() {
   const results = searchProducts(q);
 
   return (
-    <div className="min-h-screen bg-background font-sans text-foreground">
+    <div className="min-h-screen font-sans text-foreground">
       <StoreHeader />
-      <main className="mx-auto max-w-[1500px] px-3 py-6">
-        <h1 className="font-display text-xl font-bold">
-          {q ? <>Results for &ldquo;{q}&rdquo;</> : "All products"}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">{results.length} results</p>
-        {results.length === 0 ? (
-          <p className="mt-10 text-sm text-muted-foreground">
-            No matches. Try &ldquo;monitor&rdquo;, &ldquo;mug&rdquo; or &ldquo;headphones&rdquo;.
+      <main className="mx-auto max-w-[1540px] px-4 py-8">
+        <div className="p5-panel mb-6 p-5">
+          <RansomText
+            text={q ? `RESULTS FOR "${q}"` : "ALL PRODUCTS"}
+            as="h1"
+            size="md"
+          />
+          <p className="mt-2 font-display text-xs uppercase tracking-widest text-[#ffe600]">
+            ★ {results.length} results found
           </p>
+        </div>
+
+        {results.length === 0 ? (
+          <div className="p5-panel p-10 text-center">
+            <p className="font-display text-lg uppercase tracking-wider text-white">
+              No matches. Try &ldquo;monitor&rdquo;, &ldquo;mug&rdquo; or &ldquo;headphones&rdquo;.
+            </p>
+          </div>
         ) : (
-          <div className="mt-4 grid grid-cols-2 gap-5 rounded-md bg-card p-5 shadow-sm md:grid-cols-3 xl:grid-cols-5">
+          <div className="grid grid-cols-2 gap-5 md:grid-cols-3 xl:grid-cols-5">
             {results.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}

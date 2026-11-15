@@ -1,14 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { ProductCard } from "@/components/ProductCard";
 import { StoreHeader } from "@/components/StoreHeader";
+import { RansomText } from "@/components/p5/RansomText";
+import { P5BurstBadge, P5Star } from "@/components/p5/P5StarBurst";
 import { products } from "@/data/catalog";
 import { useLocale } from "@/lib/locale";
 import { useAuth } from "@/lib/auth";
 import { buildFeed, type FeedItem } from "@/lib/recommend";
 import { fetchCategoryScores, SCORES_EVENT } from "@/lib/tracking";
-import { useEffect, useState } from "react";
 
 import hero from "@/assets/hero.jpg";
 import catElectronics from "@/assets/cat-electronics.jpg";
@@ -19,13 +21,13 @@ import catKitchen from "@/assets/cat-kitchen.jpg";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Marketly — Everyday deals on millions of products" },
+      { title: "Marketly — Steal the Deals & Track Deliveries Live" },
       {
         name: "description",
         content:
           "Shop electronics, home, fashion and kitchen essentials with fast free delivery and daily deals on Marketly.",
       },
-      { property: "og:title", content: "Marketly — Everyday deals on millions of products" },
+      { property: "og:title", content: "Marketly — Steal the Deals & Track Deliveries Live" },
       {
         property: "og:description",
         content: "Fast free delivery, daily deals and millions of products across every category.",
@@ -38,16 +40,16 @@ export const Route = createFileRoute("/")({
 });
 
 const cards = [
-  { title: "Electronics & tech", img: catElectronics, link: "Shop all tech", slug: "electronics" },
-  { title: "Cozy home picks", img: catHome, link: "Discover home", slug: "home" },
-  { title: "Everyday fashion", img: catFashion, link: "See more styles", slug: "fashion" },
-  { title: "Kitchen essentials", img: catKitchen, link: "Explore kitchen", slug: "kitchen" },
+  { code: "01", title: "Electronics & tech", img: catElectronics, link: "Shop all tech", slug: "electronics" },
+  { code: "02", title: "Cozy home picks", img: catHome, link: "Discover home", slug: "home" },
+  { code: "03", title: "Everyday fashion", img: catFashion, link: "See more styles", slug: "fashion" },
+  { code: "04", title: "Kitchen essentials", img: catKitchen, link: "Explore kitchen", slug: "kitchen" },
 ];
 
 const promos = [
-  { t: "Sign in for the best experience", b: "Your account", slug: "account" },
-  { t: "Marketly Prime members save more", b: "Learn about Prime", slug: "prime" },
-  { t: "Sell on Marketly", b: "Start selling", slug: "sell" },
+  { code: "I", t: "Sign in for the best experience", b: "Your account", slug: "account" },
+  { code: "II", t: "Marketly Prime members save more", b: "Learn about Prime", slug: "prime" },
+  { code: "III", t: "Sell on Marketly", b: "Start selling", slug: "sell" },
 ];
 
 function Index() {
@@ -55,6 +57,7 @@ function Index() {
   const deals = products.filter((p) => p.was).slice(0, 6);
   const { user } = useAuth();
   const [feed, setFeed] = useState<FeedItem[] | null>(null);
+
   useEffect(() => {
     if (!user) return setFeed(null);
     const load = () =>
@@ -63,63 +66,165 @@ function Index() {
     window.addEventListener(SCORES_EVENT, load);
     return () => window.removeEventListener(SCORES_EVENT, load);
   }, [user?.id]);
+
   return (
-    <div className="min-h-screen bg-background font-sans text-foreground">
+    <div className="min-h-screen font-sans text-foreground">
       <StoreHeader />
+
       <main>
-        <section className="relative">
-          <img src={hero} alt="Colorful parcels, headphones and sneakers" width={1536} height={768} className="h-[280px] w-full object-cover sm:h-[420px]" />
-          <div className="absolute inset-0 bg-gradient-to-r from-background/90 via-background/40 to-transparent" />
-          <div className="absolute inset-0">
-            <div className="mx-auto flex h-full max-w-[1500px] items-center px-6">
-              <div className="max-w-md">
-                <p className="font-display text-sm font-bold uppercase tracking-widest text-price">{t("heroKicker")}</p>
-                <h1 className="mt-2 font-display text-4xl font-extrabold leading-tight sm:text-5xl">{t("heroTitle")}</h1>
-                <p className="mt-3 text-sm text-muted-foreground sm:text-base">{t("heroBody")}</p>
-                <Link to="/c/$category" params={{ category: "deals" }} className="mt-5 inline-block rounded-full bg-accent px-6 py-2.5 font-semibold text-accent-foreground shadow-sm transition-transform hover:-translate-y-0.5">
-                  {t("shopDeals")}
+        {/* Calling-Card Split-Screen Hero */}
+        <section className="relative overflow-hidden border-b-4 border-white bg-[#090709]">
+          {/* Diagonal Crimson Slash Backdrop */}
+          <div
+            aria-hidden="true"
+            className="p5-stripes absolute inset-y-0 right-0 w-full lg:w-[58%] lg:[clip-path:polygon(14%_0%,100%_0%,100%_100%,0%_100%)] opacity-85"
+          />
+
+          <div className="relative mx-auto grid max-w-[1540px] items-center gap-8 px-4 py-10 lg:grid-cols-12 lg:py-14">
+            {/* Left Column: Ransom-Note Headline & Speech Bubble Callout */}
+            <div className="relative z-10 lg:col-span-6">
+              <div className="mb-4 inline-flex items-center gap-2 border-2 border-white bg-[#e60012] px-3 py-1 -rotate-2 shadow-[4px_4px_0_#000]">
+                <P5Star className="size-4" spin />
+                <span className="font-display text-xs uppercase tracking-widest text-[#ffe600]">
+                  {t("heroKicker")} // CALLING CARD DISPATCH
+                </span>
+              </div>
+
+              <RansomText text={t("heroTitle")} as="h1" size="xl" />
+
+              <div className="p5-speech-bubble mt-5 max-w-xl p-4">
+                <p className="font-sans text-sm font-bold text-[#080808] sm:text-base">
+                  “{t("heroBody")}”
+                </p>
+              </div>
+
+              <div className="mt-6 flex flex-wrap items-center gap-4">
+                <Link
+                  to="/c/$category"
+                  params={{ category: "deals" }}
+                  className="p5-btn-yellow text-base"
+                >
+                  ▶ {t("shopDeals")}
                 </Link>
+                <Link
+                  to="/search"
+                  search={{ q: "" }}
+                  className="p5-btn-secondary text-sm"
+                >
+                  Explore Full Catalog
+                </Link>
+              </div>
+            </div>
+
+            {/* Right Column: Jagged Comic Hero Artwork */}
+            <div className="relative z-10 lg:col-span-6">
+              <div className="relative mx-auto max-w-2xl -rotate-1 border-4 border-white bg-[#080808] p-2 shadow-[10px_10px_0_#ffe600,-6px_-6px_0_#080808] [clip-path:polygon(3%_0%,100%_2%,97%_100%,0%_98%)]">
+                <img
+                  src={hero}
+                  alt="Colorful parcels, headphones and sneakers"
+                  width={1536}
+                  height={768}
+                  className="h-[240px] w-full object-cover contrast-125 saturate-125 sm:h-[340px]"
+                />
+                <div className="p5-halftone pointer-events-none absolute inset-0" />
+                <div className="absolute bottom-4 right-4 border-2 border-[#080808] bg-[#ffe600] px-3 py-1 font-comic text-xl tracking-wider text-[#080808] -rotate-6 shadow-[4px_4px_0_#e60012]">
+                  ★ TAKE YOUR HEART ★
+                </div>
               </div>
             </div>
           </div>
         </section>
 
-        <div className="mx-auto max-w-[1500px] px-3">
-          <section className="-mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {cards.map((c) => (
-              <article key={c.title} className="rounded-md bg-card p-5 shadow-sm">
-                <h2 className="font-display text-lg font-bold">{c.title}</h2>
-                <Link to="/c/$category" params={{ category: c.slug }}>
-                  <img src={c.img} alt={c.title} loading="lazy" width={816} height={816} className="mt-3 aspect-square w-full rounded object-cover" />
-                </Link>
-                <Link to="/c/$category" params={{ category: c.slug }} className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-price hover:underline">
-                  {c.link} <ChevronRight className="size-4" />
+        <div className="mx-auto max-w-[1540px] px-4 py-8">
+          {/* 4 Skewed Department Confidant Blades */}
+          <section className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {cards.map((c, idx) => (
+              <article
+                key={c.title}
+                className={`p5-panel group relative flex flex-col justify-between p-5 transition-transform duration-200 hover:-translate-y-2 ${
+                  idx % 2 === 0 ? "rotate-[-0.6deg]" : "rotate-[0.6deg]"
+                }`}
+              >
+                {/* Department Blade Number Tag */}
+                <span className="absolute -top-3 -left-2 z-20 border-2 border-white bg-[#e60012] px-2.5 py-0.5 font-display text-sm text-[#ffe600] -rotate-6 shadow-[3px_3px_0_#000]">
+                  DEPT // {c.code}
+                </span>
+
+                <div>
+                  <h2 className="mt-2 border-b-2 border-[#e60012] pb-1.5 font-display text-xl uppercase tracking-wider text-white">
+                    {c.title}
+                  </h2>
+                  <Link
+                    to="/c/$category"
+                    params={{ category: c.slug }}
+                    className="relative mt-3 block overflow-hidden border-2 border-white bg-[#181418] [clip-path:polygon(0%_2%,100%_0%,98%_98%,2%_100%)]"
+                  >
+                    <img
+                      src={c.img}
+                      alt={c.title}
+                      loading="lazy"
+                      width={816}
+                      height={816}
+                      className="aspect-square w-full object-cover transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-2"
+                    />
+                    <div className="p5-halftone pointer-events-none absolute inset-0 opacity-0 transition-opacity group-hover:opacity-100" />
+                  </Link>
+                </div>
+
+                <Link
+                  to="/c/$category"
+                  params={{ category: c.slug }}
+                  className="mt-4 inline-flex items-center justify-between border-2 border-white bg-[#080808] px-3 py-1.5 font-display text-xs uppercase tracking-wider text-[#ffe600] -skew-x-6 transition-colors group-hover:bg-[#ffe600] group-hover:text-[#080808] group-hover:border-[#080808]"
+                >
+                  <span className="skew-x-6">▶ {c.link}</span>
+                  <ChevronRight className="size-4 skew-x-6" />
                 </Link>
               </article>
             ))}
           </section>
 
-          <section className="mt-6 rounded-md bg-card p-5 shadow-sm">
-            <div className="flex items-baseline gap-4">
-              <h2 className="font-display text-xl font-bold">{t("todaysDeals")}</h2>
-              <Link to="/c/$category" params={{ category: "deals" }} className="text-sm text-price hover:underline">{t("seeAllDeals")}</Link>
+          {/* Today's Deals Panel */}
+          <section className="p5-panel mt-10 p-6">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-white/25 pb-4">
+              <div className="flex items-center gap-3">
+                <P5Star className="size-7" spin />
+                <RansomText text={t("todaysDeals")} size="md" />
+              </div>
+              <Link
+                to="/c/$category"
+                params={{ category: "deals" }}
+                className="p5-btn-primary text-xs"
+              >
+                ▶ {t("seeAllDeals")}
+              </Link>
             </div>
-            <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
-              {deals.map((p) => <ProductCard key={p.id} product={p} />)}
+
+            <div className="mt-6 grid grid-cols-2 gap-5 md:grid-cols-3 xl:grid-cols-6">
+              {deals.map((p) => (
+                <ProductCard key={p.id} product={p} />
+              ))}
             </div>
           </section>
 
+          {/* Personalized "Picked For You" Confidant Feed */}
           {feed && (
-            <section className="mt-6 rounded-md bg-card p-5 shadow-sm">
-              <h2 className="font-display text-xl font-bold">Picked for you</h2>
-              <p className="text-xs text-muted-foreground">Based on what you view, save and buy.</p>
-              <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
+            <section className="p5-panel mt-10 p-6">
+              <div className="border-b-2 border-white/25 pb-4">
+                <div className="flex items-center gap-3">
+                  <P5Star className="size-6" />
+                  <RansomText text="PICKED FOR YOU" size="md" />
+                </div>
+                <p className="mt-2 font-display text-xs uppercase tracking-widest text-[#ffe600]">
+                  ★ Tailored to what you view, save and acquire
+                </p>
+              </div>
+              <div className="mt-6 grid grid-cols-2 gap-5 md:grid-cols-3 xl:grid-cols-5">
                 {feed.map((f) => (
                   <div key={f.product.id} className="relative">
                     {f.source === "recommended" && (
-                      <span className="absolute left-2 top-2 z-10 rounded bg-card/90 px-2 py-0.5 text-[10px] font-semibold text-price shadow-sm">
-                        Recommended for You
-                      </span>
+                      <div className="absolute -top-2 left-2 z-30">
+                        <P5BurstBadge variant="yellow">★ TARGET PICK</P5BurstBadge>
+                      </div>
                     )}
                     <ProductCard product={f.product} />
                   </div>
@@ -128,22 +233,45 @@ function Index() {
             </section>
           )}
 
-          <section className="my-6 grid gap-4 md:grid-cols-3">
-            {promos.map((c) => c.slug === "account" ? (
-              <article key={c.t} className="rounded-md bg-card p-5 text-center shadow-sm">
-                <h2 className="font-display text-base font-bold">{user ? `Hi, ${user.email}` : c.t}</h2>
-                <Link to="/auth" className="mt-3 block w-full rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground">
-                  {user ? "Your account" : "Sign in / Create account"}
-                </Link>
-              </article>
-            ) : (
-              <article key={c.t} className="rounded-md bg-card p-5 text-center shadow-sm">
-                <h2 className="font-display text-base font-bold">{c.t}</h2>
-                <Link to="/info/$slug" params={{ slug: c.slug }} className="mt-3 block w-full rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground">
-                  {c.b}
-                </Link>
-              </article>
-            ))}
+          {/* Bottom 3 Calling Card Promo Panels */}
+          <section className="my-10 grid gap-6 md:grid-cols-3">
+            {promos.map((c) =>
+              c.slug === "account" ? (
+                <article
+                  key={c.t}
+                  className="p5-panel-red flex flex-col justify-between p-6 text-center"
+                >
+                  <span className="self-start border-2 border-[#080808] bg-[#ffe600] px-2 py-0.5 font-display text-xs text-[#080808] -rotate-6">
+                    CARD // {c.code}
+                  </span>
+                  <h2 className="my-4 font-display text-xl uppercase tracking-wider text-white drop-shadow-[2px_2px_0_#080808]">
+                    {user ? `Signed in: ${user.email}` : c.t}
+                  </h2>
+                  <Link to="/auth" className="p5-btn-yellow w-full text-sm">
+                    ▶ {user ? "Your account" : "Sign in / Create account"}
+                  </Link>
+                </article>
+              ) : (
+                <article
+                  key={c.t}
+                  className="p5-panel flex flex-col justify-between p-6 text-center"
+                >
+                  <span className="self-start border-2 border-white bg-[#e60012] px-2 py-0.5 font-display text-xs text-[#ffe600] -rotate-6">
+                    CARD // {c.code}
+                  </span>
+                  <h2 className="my-4 font-display text-xl uppercase tracking-wider text-white">
+                    {c.t}
+                  </h2>
+                  <Link
+                    to="/info/$slug"
+                    params={{ slug: c.slug }}
+                    className="p5-btn-primary w-full text-sm"
+                  >
+                    ▶ {c.b}
+                  </Link>
+                </article>
+              ),
+            )}
           </section>
         </div>
       </main>

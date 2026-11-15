@@ -4,28 +4,14 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/*
- * Design system definition.
- *
- * The @theme inline block maps CSS custom properties to Tailwind utility
- * classes (e.g. --color-primary -> bg-primary, text-primary).
- *
- * The :root and .dark blocks define the actual color values using oklch.
- * All colors MUST use oklch format.
- *
- * To add a new semantic color:
- * 1. Add the variable to :root (light value) and .dark (dark value)
- * 2. Register it in @theme inline as --color-<name>: var(--<name>)
- */
-
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
-  --radius-4xl: calc(var(--radius) + 16px);
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-4xl: 0px;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -64,44 +50,45 @@
   --color-star: var(--star);
   --color-nav: var(--nav);
   --color-nav-foreground: var(--nav-foreground);
-  --font-display: "Archivo", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Hind", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Anton", "Bebas Neue", Impact, ui-sans-serif, sans-serif;
+  --font-comic: "Bangers", "Anton", Impact, cursive;
+  --font-sans: "Chakra Petch", ui-sans-serif, system-ui, sans-serif;
 }
-
 
 :root,
 .dark {
-  --radius: 0.5rem;
+  --radius: 0rem;
   color-scheme: dark;
-  --background: oklch(0.17 0.04 305);
-  --foreground: oklch(0.96 0.012 305);
-  --card: oklch(0.235 0.045 305);
+  /* Persona 5 Royal High-Contrast Palette (OKLCH) */
+  --background: oklch(0.11 0.01 25);           /* Abyssal Ink Black (#070607) */
+  --foreground: oklch(0.985 0.005 0);          /* Stark Cutout White (#FAFAFA) */
+  --card: oklch(0.155 0.015 25);               /* Deep Comic Charcoal (#110E10) */
   --card-foreground: var(--foreground);
-  --popover: oklch(0.265 0.05 305);
+  --popover: oklch(0.14 0.02 25);
   --popover-foreground: var(--foreground);
-  --primary: oklch(0.36 0.12 305);
-  --primary-foreground: oklch(0.98 0.008 305);
-  --secondary: oklch(0.29 0.055 305);
+  --primary: oklch(0.57 0.245 27.5);           /* Phantom Crimson (#E60012) */
+  --primary-foreground: oklch(0.99 0.002 0);   /* Pure White */
+  --secondary: oklch(0.21 0.02 25);            /* Dark Slate Cutout */
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.27 0.035 305);
-  --muted-foreground: oklch(0.76 0.028 305);
-  --accent: oklch(0.84 0.115 170);
-  --accent-foreground: oklch(0.2 0.04 170);
-  --destructive: oklch(0.75 0.145 25);
-  --destructive-foreground: oklch(0.18 0.04 25);
-  --border: oklch(0.38 0.045 305);
-  --input: oklch(0.44 0.045 305);
+  --muted: oklch(0.2 0.015 25);
+  --muted-foreground: oklch(0.76 0.015 25);
+  --accent: oklch(0.91 0.195 98);              /* Rebellion Yellow (#FFE600) */
+  --accent-foreground: oklch(0.11 0.01 25);    /* Pitch Black on Yellow */
+  --destructive: oklch(0.6 0.25 27.5);
+  --destructive-foreground: oklch(0.99 0.002 0);
+  --border: oklch(0.96 0.005 0);               /* Crisp White Cutout Stroke */
+  --input: oklch(0.32 0.03 27);
   --ring: var(--accent);
-  --deal: oklch(0.48 0.17 20);
-  --price: oklch(0.86 0.12 85);
-  --star: oklch(0.84 0.14 85);
-  --nav: oklch(0.245 0.065 305);
+  --deal: oklch(0.57 0.245 27.5);              /* Phantom Crimson */
+  --price: oklch(0.91 0.195 98);               /* Rebellion Yellow */
+  --star: oklch(0.91 0.195 98);                /* Rebellion Yellow */
+  --nav: oklch(0.09 0.01 25);                  /* Pitch Black Command Strip */
   --nav-foreground: var(--foreground);
-  --chart-1: oklch(0.73 0.15 305);
+  --chart-1: var(--primary);
   --chart-2: var(--accent);
-  --chart-3: var(--price);
-  --chart-4: var(--destructive);
-  --chart-5: oklch(0.77 0.1 220);
+  --chart-3: oklch(0.985 0.005 0);
+  --chart-4: oklch(0.68 0.2 27.5);
+  --chart-5: oklch(0.8 0.15 95);
   --sidebar: var(--card);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
@@ -114,11 +101,273 @@
 
 @layer base {
   * {
-    border-color: var(--color-border);
+    border-color: rgba(255, 255, 255, 0.22);
   }
 
   body {
-    background-color: var(--color-background);
+    background-color: #070607;
     color: var(--color-foreground);
+    overflow-x: hidden;
+    selection-background-color: #e60012;
   }
+
+  ::selection {
+    background: #e60012;
+    color: #ffe600;
+  }
+}
+
+/* ============================================================================
+   PERSONA 5 SHADERS, HALFTONES & GEOMETRY UTILITIES
+   ============================================================================ */
+
+/* Ben-Day Comic Halftone Overlay */
+.p5-halftone {
+  background-image: radial-gradient(rgba(230, 0, 18, 0.26) 1.5px, transparent 1.6px);
+  background-size: 10px 10px;
+}
+
+.p5-halftone-white {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1.25px, transparent 1.35px);
+  background-size: 9px 9px;
+}
+
+.p5-halftone-black {
+  background-image: radial-gradient(rgba(0, 0, 0, 0.35) 1.75px, transparent 1.85px);
+  background-size: 8px 8px;
+}
+
+/* Diagonal Hazard / Zebrastripe Pattern */
+.p5-stripes {
+  background: repeating-linear-gradient(
+    -45deg,
+    #e60012,
+    #e60012 12px,
+    #080808 12px,
+    #080808 24px
+  );
+}
+
+.p5-stripes-subtle {
+  background: repeating-linear-gradient(
+    -35deg,
+    rgba(230, 0, 18, 0.14),
+    rgba(230, 0, 18, 0.14) 10px,
+    transparent 10px,
+    transparent 22px
+  );
+}
+
+/* Jagged Comic Panels & Cards */
+.p5-panel {
+  position: relative;
+  background: #100e10;
+  border: 3px solid #ffffff;
+  box-shadow: 6px 6px 0px #e60012, 10px 10px 0px #000000;
+  clip-path: polygon(0.6% 0%, 100% 0.8%, 99.3% 99.2%, 0% 100%);
+}
+
+.p5-panel-red {
+  position: relative;
+  background: #e60012;
+  color: #ffffff;
+  border: 3px solid #ffffff;
+  box-shadow: 7px 7px 0px #000000, -3px -3px 0px #ffe600;
+  clip-path: polygon(0% 1.5%, 99.2% 0%, 100% 98.5%, 0.8% 100%);
+}
+
+.p5-card {
+  position: relative;
+  background: #110f12;
+  border: 2.5px solid #ffffff;
+  box-shadow: 5px 5px 0px #e60012;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.18s ease;
+}
+
+.p5-card:hover {
+  transform: translate(-3px, -4px) rotate(-0.8deg);
+  border-color: #ffe600;
+  box-shadow: 8px 8px 0px #e60012, -3px -3px 0px #ffffff;
+}
+
+/* Persona 5 Jagged Shard Buttons */
+.p5-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  font-family: var(--font-display);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  background: #e60012;
+  color: #ffffff;
+  border: 2.5px solid #ffffff;
+  padding: 0.55rem 1.35rem;
+  clip-path: polygon(6% 0%, 100% 0%, 94% 100%, 0% 100%);
+  box-shadow: 4px 4px 0px #000000;
+  transform: skewX(-6deg);
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+  cursor: pointer;
+}
+
+.p5-btn-primary:hover:not(:disabled) {
+  background: #ffe600;
+  color: #080808;
+  border-color: #080808;
+  transform: skewX(-10deg) scale(1.05) translateY(-2px);
+}
+
+.p5-btn-primary:active:not(:disabled) {
+  transform: skewX(-10deg) scale(0.96);
+}
+
+.p5-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  font-family: var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: #0b0a0c;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  padding: 0.5rem 1.2rem;
+  clip-path: polygon(5% 0%, 100% 0%, 95% 100%, 0% 100%);
+  transform: skewX(-5deg);
+  transition: all 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer;
+}
+
+.p5-btn-secondary:hover:not(:disabled) {
+  background: #ffffff;
+  color: #080808;
+  border-color: #e60012;
+  transform: skewX(-9deg) scale(1.04);
+}
+
+.p5-btn-yellow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  font-family: var(--font-display);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  background: #ffe600;
+  color: #080808;
+  border: 2.5px solid #080808;
+  padding: 0.55rem 1.35rem;
+  clip-path: polygon(6% 0%, 100% 0%, 94% 100%, 0% 100%);
+  transform: skewX(-6deg);
+  transition: all 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer;
+}
+
+.p5-btn-yellow:hover:not(:disabled) {
+  background: #e60012;
+  color: #ffffff;
+  border-color: #ffffff;
+  transform: skewX(-10deg) scale(1.06) rotate(-1deg);
+}
+
+/* Skewed P5 Form Inputs */
+.p5-input {
+  background: #070608;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  padding: 0.55rem 0.85rem;
+  font-family: var(--font-sans);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.p5-input:focus {
+  outline: none;
+  border-color: #ffe600;
+  box-shadow: 4px 4px 0px #e60012;
+  transform: translate(-1px, -1px);
+}
+
+/* Speech Bubble Tail */
+.p5-speech-bubble {
+  position: relative;
+  background: #ffffff;
+  color: #080808;
+  border: 3px solid #080808;
+  box-shadow: 5px 5px 0px #e60012;
+  clip-path: polygon(2% 0%, 100% 3%, 98% 96%, 0% 100%);
+}
+
+/* Rubber Stamp Slam Animation ("TAKE YOUR HEART" / "DEAL SEALED") */
+@keyframes p5-stamp-slam {
+  0% {
+    opacity: 0;
+    transform: scale(2.8) rotate(-22deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(0.9) rotate(-8deg);
+  }
+  82% {
+    transform: scale(1.06) rotate(-11deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-9deg);
+  }
+}
+
+.animate-p5-stamp {
+  animation: p5-stamp-slam 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes p5-star-spin {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.12);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+.animate-p5-star {
+  animation: p5-star-spin 9s linear infinite;
+}
+
+@keyframes p5-pulse-slash {
+  0%, 100% {
+    transform: skewX(-12deg) translateX(0px);
+  }
+  50% {
+    transform: skewX(-12deg) translateX(4px);
+  }
+}
+
+.animate-p5-slash {
+  animation: p5-pulse-slash 1.4s ease-in-out infinite;
+}
+
+/* Custom High-Contrast Scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #080808;
+  border-left: 2px solid #ffffff;
+}
+::-webkit-scrollbar-thumb {
+  background: #e60012;
+  border: 2px solid #ffffff;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #ffe600;
 }
