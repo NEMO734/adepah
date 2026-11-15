@@ -1,24 +1,36 @@
-# Your Shopping Hub
+# Marketly (`bazaar-builder-friend`)
 
-clone https://www.amazon.com/
+Full-stack e-commerce marketplace with live delivery tracking, seller dashboards, and admin console, powered by **TanStack Start**, **React 19**, **Vite**, **Tailwind CSS v4**, and **Supabase**.
 
-This project was built with [Lovable](https://lovable.dev).
+## Prerequisites
+- **Node.js** (v20+ LTS recommended) and **npm**
+- A **Supabase** project (cloud or self-hosted)
 
-## Build with Lovable
+## Local Setup
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/aee6d9e5-deda-425b-90e2-32f662b7e6ba).
+1. **Install dependencies:**
+   ```sh
+   npm install
+   ```
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+2. **Configure environment variables:**
+   Copy `.env.example` to `.env` and fill in your Supabase project credentials:
+   ```sh
+   cp .env.example .env
+   ```
 
-## Development
+3. **Initialize Database Schema (New Supabase Project):**
+   Open the **SQL Editor** in your Supabase dashboard and run [`supabase/full_schema.sql`](./supabase/full_schema.sql) (or apply the individual migrations in `supabase/migrations/`).
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+4. **Start the development server:**
+   ```sh
+   npm run dev
+   ```
+   Open `http://localhost:3000` in your browser.
+
+## Production Build & SSR Server
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+npm run build
+npm run start
 ```

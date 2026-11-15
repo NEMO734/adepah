@@ -1,10 +1,9 @@
-<!-- LOVABLE:BEGIN -->
-> [!IMPORTANT]
-> This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
-> published git history — force pushing, or rebasing/amending/squashing commits
-> that are already pushed — as it rewrites history on Lovable's side and the
-> user will likely lose their project history.
->
-> Commits you push to the connected branch sync back to Lovable and show up in
-> the editor, so keep the branch in a working state.
-<!-- LOVABLE:END -->
+# Bazaar Builder Friend (Marketly)
+
+## Overview
+Full-stack marketplace web application built with **TanStack Start**, **Vite**, **React 19**, **Tailwind CSS v4**, and **Supabase**.
+
+## Guidelines
+- Use standard Vite & TanStack Start conventions (`vite.config.ts`).
+- Keep environment secrets in `.env` (untracked in git); document any new required environment variables in `.env.example`.
+- Consolidate database schema migrations in `supabase/migrations/` and keep `supabase/full_schema.sql` up to date.
