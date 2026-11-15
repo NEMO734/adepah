@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowUp } from "lucide-react";
 
 import { useLocale } from "@/lib/locale";
-import { P5Star } from "@/components/p5/P5StarBurst";
+import { P5BurstBadge, P5Star } from "@/components/p5/P5StarBurst";
 import { RansomText } from "@/components/p5/RansomText";
 
 const cols: { h: string; code: string; i: [string, string][] }[] = [
@@ -10,7 +10,7 @@ const cols: { h: string; code: string; i: [string, string][] }[] = [
     h: "Get to know us",
     code: "01",
     i: [
-      ["About Marketly", "about"],
+      ["About Adepah", "about"],
       ["Careers", "careers"],
       ["Press", "press"],
       ["Sustainability", "sustainability"],
@@ -30,7 +30,7 @@ const cols: { h: string; code: string; i: [string, string][] }[] = [
     h: "Payment products",
     code: "03",
     i: [
-      ["Marketly Card", "card"],
+      ["Adepah Card", "card"],
       ["Shop with points", "points"],
       ["Reload balance", "reload"],
       ["Gift cards", "gift-cards"],
@@ -66,11 +66,11 @@ export function StoreFooter() {
         {cols.map((col) => (
           <div
             key={col.h}
-            className="p5-card relative bg-[#110e12] p-5"
+            className="p5-card relative bg-[#110e12] p-5 pt-6"
           >
-            <span className="absolute -top-3 right-3 border-2 border-white bg-[#e60012] px-2 py-0.5 font-display text-xs text-[#ffe600] -rotate-6">
-              #{col.code}
-            </span>
+            <div className="absolute -top-3 right-3 z-20">
+              <P5BurstBadge variant="crimson">#{col.code}</P5BurstBadge>
+            </div>
             <h3 className="inline-block border-b-2 border-[#ffe600] pb-1 font-display text-base uppercase tracking-wider text-white">
               {col.h}
             </h3>
@@ -107,12 +107,12 @@ export function StoreFooter() {
         <div className="flex items-center justify-center gap-3">
           <P5Star className="size-6" spin />
           <Link to="/" className="inline-block">
-            <RansomText text="MARKETLY" size="sm" as="span" />
+            <RansomText text="ADEPAH" size="sm" as="span" />
           </Link>
           <P5Star className="size-6" spin />
         </div>
         <p className="mt-3 font-display text-xs uppercase tracking-widest text-white/60">
-          © 2026 Marketly — Take Your Deals · All Rights Reserved
+          © 2026 Adepah — Take Your Deals · All Rights Reserved
         </p>
       </div>
     </footer>

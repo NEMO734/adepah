@@ -1,6 +1,6 @@
-# Marketly (`bazaar-builder-friend`)
+# Adepah
 
-Full-stack e-commerce marketplace with live delivery tracking, seller dashboards, and admin console, powered by **TanStack Start**, **React 19**, **Vite**, **Tailwind CSS v4**, and **Supabase**.
+Full-stack Persona 5-styled e-commerce marketplace with live delivery tracking, seller dashboards, and admin console, powered by **TanStack Start**, **React 19**, **Vite**, **Tailwind CSS v4**, and **Supabase**.
 
 ## Prerequisites
 - **Node.js** (v20+ LTS recommended) and **npm**

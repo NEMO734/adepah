@@ -11,10 +11,10 @@ import { playStamp } from "@/lib/p5-sfx";
 export const Route = createFileRoute("/checkout")({
   head: () => ({
     meta: [
-      { title: "Checkout — Marketly" },
-      { name: "description", content: "Enter your delivery details and place your Marketly order." },
-      { property: "og:title", content: "Checkout — Marketly" },
-      { property: "og:description", content: "Place your Marketly order." },
+      { title: "Checkout — Adepah" },
+      { name: "description", content: "Enter your delivery details and place your Adepah order." },
+      { property: "og:title", content: "Checkout — Adepah" },
+      { property: "og:description", content: "Place your Adepah order." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

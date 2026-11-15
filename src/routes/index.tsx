@@ -21,13 +21,13 @@ import catKitchen from "@/assets/cat-kitchen.jpg";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Marketly — Steal the Deals & Track Deliveries Live" },
+      { title: "Adepah — Steal the Deals & Track Deliveries Live" },
       {
         name: "description",
         content:
-          "Shop electronics, home, fashion and kitchen essentials with fast free delivery and daily deals on Marketly.",
+          "Shop electronics, home, fashion and kitchen essentials with fast free delivery and daily deals on Adepah.",
       },
-      { property: "og:title", content: "Marketly — Steal the Deals & Track Deliveries Live" },
+      { property: "og:title", content: "Adepah — Steal the Deals & Track Deliveries Live" },
       {
         property: "og:description",
         content: "Fast free delivery, daily deals and millions of products across every category.",
@@ -48,8 +48,8 @@ const cards = [
 
 const promos = [
   { code: "I", t: "Sign in for the best experience", b: "Your account", slug: "account" },
-  { code: "II", t: "Marketly Prime members save more", b: "Learn about Prime", slug: "prime" },
-  { code: "III", t: "Sell on Marketly", b: "Start selling", slug: "sell" },
+  { code: "II", t: "Adepah Prime members save more", b: "Learn about Prime", slug: "prime" },
+  { code: "III", t: "Sell on Adepah", b: "Start selling", slug: "sell" },
 ];
 
 function Index() {
@@ -83,11 +83,11 @@ function Index() {
           <div className="relative mx-auto grid max-w-[1540px] items-center gap-8 px-4 py-10 lg:grid-cols-12 lg:py-14">
             {/* Left Column: Ransom-Note Headline & Speech Bubble Callout */}
             <div className="relative z-10 lg:col-span-6">
-              <div className="mb-4 inline-flex items-center gap-2 border-2 border-white bg-[#e60012] px-3 py-1 -rotate-2 shadow-[4px_4px_0_#000]">
-                <P5Star className="size-4" spin />
-                <span className="font-display text-xs uppercase tracking-widest text-[#ffe600]">
-                  {t("heroKicker")} // CALLING CARD DISPATCH
-                </span>
+              <div className="mb-4">
+                <P5BurstBadge variant="crimson">
+                  <P5Star className="size-3.5" spin />
+                  <span>{t("heroKicker")} // CALLING CARD DISPATCH</span>
+                </P5BurstBadge>
               </div>
 
               <RansomText text={t("heroTitle")} as="h1" size="xl" />
@@ -118,7 +118,7 @@ function Index() {
 
             {/* Right Column: Jagged Comic Hero Artwork */}
             <div className="relative z-10 lg:col-span-6">
-              <div className="relative mx-auto max-w-2xl -rotate-1 border-4 border-white bg-[#080808] p-2 shadow-[10px_10px_0_#ffe600,-6px_-6px_0_#080808] [clip-path:polygon(3%_0%,100%_2%,97%_100%,0%_98%)]">
+              <div className="p5-img-frame relative mx-auto max-w-2xl -rotate-1 border-4 border-white bg-[#080808] p-2 shadow-[10px_10px_0_#ffe600,-6px_-6px_0_#080808]">
                 <img
                   src={hero}
                   alt="Colorful parcels, headphones and sneakers"
@@ -126,38 +126,39 @@ function Index() {
                   height={768}
                   className="h-[240px] w-full object-cover contrast-125 saturate-125 sm:h-[340px]"
                 />
-                <div className="p5-halftone pointer-events-none absolute inset-0" />
-                <div className="absolute bottom-4 right-4 border-2 border-[#080808] bg-[#ffe600] px-3 py-1 font-comic text-xl tracking-wider text-[#080808] -rotate-6 shadow-[4px_4px_0_#e60012]">
-                  ★ TAKE YOUR HEART ★
+                <div className="absolute bottom-4 right-4 z-20">
+                  <P5BurstBadge variant="yellow" className="text-base">
+                    ★ TAKE YOUR HEART ★
+                  </P5BurstBadge>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        <div className="mx-auto max-w-[1540px] px-4 py-8">
-          {/* 4 Skewed Department Confidant Blades */}
-          <section className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mx-auto max-w-[1540px] px-4 py-10">
+          {/* 4 Skewed Department Confidant Blades with Interactive Unclipped DEPT Tags */}
+          <section className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-4">
             {cards.map((c, idx) => (
               <article
                 key={c.title}
-                className={`p5-panel group relative flex flex-col justify-between p-5 transition-transform duration-200 hover:-translate-y-2 ${
-                  idx % 2 === 0 ? "rotate-[-0.6deg]" : "rotate-[0.6deg]"
+                className={`p5-panel group relative flex flex-col justify-between p-5 pt-6 transition-transform duration-200 hover:-translate-y-2 ${
+                  idx % 2 === 0 ? "rotate-[-0.5deg]" : "rotate-[0.5deg]"
                 }`}
               >
-                {/* Department Blade Number Tag */}
-                <span className="absolute -top-3 -left-2 z-20 border-2 border-white bg-[#e60012] px-2.5 py-0.5 font-display text-sm text-[#ffe600] -rotate-6 shadow-[3px_3px_0_#000]">
-                  DEPT // {c.code}
-                </span>
+                {/* Interactive Unclipped Department Blade Tag */}
+                <div className="absolute -top-3.5 left-3 z-30">
+                  <P5BurstBadge variant="crimson">DEPT // {c.code}</P5BurstBadge>
+                </div>
 
                 <div>
-                  <h2 className="mt-2 border-b-2 border-[#e60012] pb-1.5 font-display text-xl uppercase tracking-wider text-white">
+                  <h2 className="mt-1 border-b-2 border-[#e60012] pb-1.5 font-display text-xl uppercase tracking-wider text-white transition-colors duration-200 group-hover:text-[#ffe600]">
                     {c.title}
                   </h2>
                   <Link
                     to="/c/$category"
                     params={{ category: c.slug }}
-                    className="relative mt-3 block overflow-hidden border-2 border-white bg-[#181418] [clip-path:polygon(0%_2%,100%_0%,98%_98%,2%_100%)]"
+                    className="p5-img-frame mt-3 block"
                   >
                     <img
                       src={c.img}
@@ -165,16 +166,15 @@ function Index() {
                       loading="lazy"
                       width={816}
                       height={816}
-                      className="aspect-square w-full object-cover transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-2"
+                      className="aspect-square w-full object-cover transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-1"
                     />
-                    <div className="p5-halftone pointer-events-none absolute inset-0 opacity-0 transition-opacity group-hover:opacity-100" />
                   </Link>
                 </div>
 
                 <Link
                   to="/c/$category"
                   params={{ category: c.slug }}
-                  className="mt-4 inline-flex items-center justify-between border-2 border-white bg-[#080808] px-3 py-1.5 font-display text-xs uppercase tracking-wider text-[#ffe600] -skew-x-6 transition-colors group-hover:bg-[#ffe600] group-hover:text-[#080808] group-hover:border-[#080808]"
+                  className="mt-4 inline-flex items-center justify-between border-2 border-white bg-[#080808] px-3 py-1.5 font-display text-xs uppercase tracking-wider text-[#ffe600] -skew-x-6 transition-colors duration-200 group-hover:bg-[#ffe600] group-hover:text-[#080808] group-hover:border-[#080808]"
                 >
                   <span className="skew-x-6">▶ {c.link}</span>
                   <ChevronRight className="size-4 skew-x-6" />
@@ -184,7 +184,7 @@ function Index() {
           </section>
 
           {/* Today's Deals Panel */}
-          <section className="p5-panel mt-10 p-6">
+          <section className="p5-panel mt-12 p-6">
             <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-white/25 pb-4">
               <div className="flex items-center gap-3">
                 <P5Star className="size-7" spin />
@@ -199,7 +199,7 @@ function Index() {
               </Link>
             </div>
 
-            <div className="mt-6 grid grid-cols-2 gap-5 md:grid-cols-3 xl:grid-cols-6">
+            <div className="mt-7 grid grid-cols-2 gap-6 md:grid-cols-3 xl:grid-cols-6">
               {deals.map((p) => (
                 <ProductCard key={p.id} product={p} />
               ))}
@@ -208,7 +208,7 @@ function Index() {
 
           {/* Personalized "Picked For You" Confidant Feed */}
           {feed && (
-            <section className="p5-panel mt-10 p-6">
+            <section className="p5-panel mt-12 p-6">
               <div className="border-b-2 border-white/25 pb-4">
                 <div className="flex items-center gap-3">
                   <P5Star className="size-6" />
@@ -218,11 +218,11 @@ function Index() {
                   ★ Tailored to what you view, save and acquire
                 </p>
               </div>
-              <div className="mt-6 grid grid-cols-2 gap-5 md:grid-cols-3 xl:grid-cols-5">
+              <div className="mt-7 grid grid-cols-2 gap-6 md:grid-cols-3 xl:grid-cols-5">
                 {feed.map((f) => (
                   <div key={f.product.id} className="relative">
                     {f.source === "recommended" && (
-                      <div className="absolute -top-2 left-2 z-30">
+                      <div className="absolute -top-3 left-2 z-30">
                         <P5BurstBadge variant="yellow">★ TARGET PICK</P5BurstBadge>
                       </div>
                     )}
@@ -234,16 +234,16 @@ function Index() {
           )}
 
           {/* Bottom 3 Calling Card Promo Panels */}
-          <section className="my-10 grid gap-6 md:grid-cols-3">
+          <section className="my-12 grid gap-6 md:grid-cols-3">
             {promos.map((c) =>
               c.slug === "account" ? (
                 <article
                   key={c.t}
-                  className="p5-panel-red flex flex-col justify-between p-6 text-center"
+                  className="p5-panel-red relative flex flex-col justify-between p-6 pt-7 text-center"
                 >
-                  <span className="self-start border-2 border-[#080808] bg-[#ffe600] px-2 py-0.5 font-display text-xs text-[#080808] -rotate-6">
-                    CARD // {c.code}
-                  </span>
+                  <div className="absolute -top-3 left-4 z-20">
+                    <P5BurstBadge variant="yellow">CARD // {c.code}</P5BurstBadge>
+                  </div>
                   <h2 className="my-4 font-display text-xl uppercase tracking-wider text-white drop-shadow-[2px_2px_0_#080808]">
                     {user ? `Signed in: ${user.email}` : c.t}
                   </h2>
@@ -254,11 +254,11 @@ function Index() {
               ) : (
                 <article
                   key={c.t}
-                  className="p5-panel flex flex-col justify-between p-6 text-center"
+                  className="p5-panel relative flex flex-col justify-between p-6 pt-7 text-center"
                 >
-                  <span className="self-start border-2 border-white bg-[#e60012] px-2 py-0.5 font-display text-xs text-[#ffe600] -rotate-6">
-                    CARD // {c.code}
-                  </span>
+                  <div className="absolute -top-3 left-4 z-20">
+                    <P5BurstBadge variant="crimson">CARD // {c.code}</P5BurstBadge>
+                  </div>
                   <h2 className="my-4 font-display text-xl uppercase tracking-wider text-white">
                     {c.t}
                   </h2>

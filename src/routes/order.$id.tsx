@@ -10,10 +10,10 @@ import { STAGES, currentStage, etaSeconds, formatCountdown, progress, stageLabel
 export const Route = createFileRoute("/order/$id")({
   head: ({ params }) => ({
     meta: [
-      { title: `Tracking ${params.id} — Marketly` },
-      { name: "description", content: "Live delivery tracking for your Marketly order." },
-      { property: "og:title", content: `Tracking ${params.id} — Marketly` },
-      { property: "og:description", content: "Live delivery tracking for your Marketly order." },
+      { title: `Tracking ${params.id} — Adepah` },
+      { name: "description", content: "Live delivery tracking for your Adepah order." },
+      { property: "og:title", content: `Tracking ${params.id} — Adepah` },
+      { property: "og:description", content: "Live delivery tracking for your Adepah order." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "robots", content: "noindex" },

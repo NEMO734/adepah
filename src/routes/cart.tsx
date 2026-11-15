@@ -11,10 +11,10 @@ import { playCancel } from "@/lib/p5-sfx";
 export const Route = createFileRoute("/cart")({
   head: () => ({
     meta: [
-      { title: "Your cart — Marketly" },
-      { name: "description", content: "Review the items in your Marketly cart before checkout." },
-      { property: "og:title", content: "Your cart — Marketly" },
-      { property: "og:description", content: "Review your Marketly cart." },
+      { title: "Your cart — Adepah" },
+      { name: "description", content: "Review the items in your Adepah cart before checkout." },
+      { property: "og:title", content: "Your cart — Adepah" },
+      { property: "og:description", content: "Review your Adepah cart." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

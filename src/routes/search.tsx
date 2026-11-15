@@ -11,10 +11,10 @@ export const Route = createFileRoute("/search")({
   }),
   head: () => ({
     meta: [
-      { title: "Search results — Marketly" },
-      { name: "description", content: "Search millions of Marketly products with fast free delivery." },
-      { property: "og:title", content: "Search results — Marketly" },
-      { property: "og:description", content: "Find products across every Marketly department." },
+      { title: "Search results — Adepah" },
+      { name: "description", content: "Search millions of Adepah products with fast free delivery." },
+      { property: "og:title", content: "Search results — Adepah" },
+      { property: "og:description", content: "Find products across every Adepah department." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

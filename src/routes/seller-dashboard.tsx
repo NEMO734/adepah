@@ -21,9 +21,9 @@ import { playStamp } from "@/lib/p5-sfx";
 export const Route = createFileRoute("/seller-dashboard")({
   head: () => ({
     meta: [
-      { title: "Seller Central — Sell on Bazaar" },
+      { title: "Seller Central — Sell on Adepah" },
       { name: "description", content: "Open a shop, list products, bulk-import by CSV and track revenue and payouts." },
-      { property: "og:title", content: "Seller Central — Sell on Bazaar" },
+      { property: "og:title", content: "Seller Central — Sell on Adepah" },
       { property: "og:description", content: "Open a shop, list products and track your payouts." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -480,7 +480,7 @@ function CsvUpload({ shop, onDone }: { shop: Shop; onDone: () => void }) {
       </label>
       <p className="mt-3 text-xs text-white/65">
         Columns: title, category, price, stock, regions (e.g. US|GH), image ·{" "}
-        <a href={sample} download="bazaar-sample.csv" className="text-[#ffe600] underline">
+        <a href={sample} download="adepah-sample.csv" className="text-[#ffe600] underline">
           sample file
         </a>
       </p>

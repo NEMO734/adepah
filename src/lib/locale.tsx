@@ -34,7 +34,7 @@ export type Region = { country: RegionCode; zip: string };
 
 const dict = {
   deliverTo: { en: "Deliver to", fr: "Livrer à", es: "Enviar a" },
-  search: { en: "Search Marketly", fr: "Rechercher sur Marketly", es: "Buscar en Marketly" },
+  search: { en: "Search Adepah", fr: "Rechercher sur Adepah", es: "Buscar en Adepah" },
   courier: { en: "Courier", fr: "Livreur", es: "Repartidor" },
   returns: { en: "Returns", fr: "Retours", es: "Devoluciones" },
   andOrders: { en: "& Orders", fr: "et commandes", es: "y pedidos" },

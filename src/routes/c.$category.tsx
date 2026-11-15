@@ -13,10 +13,10 @@ export const Route = createFileRoute("/c/$category")({
     const title = params.category === "deals" ? "Today's deals" : categoryTitle(params.category);
     return {
       meta: [
-        { title: `${title} — Marketly` },
-        { name: "description", content: `Browse ${title.toLowerCase()} on Marketly with fast delivery.` },
-        { property: "og:title", content: `${title} — Marketly` },
-        { property: "og:description", content: `Browse ${title.toLowerCase()} on Marketly.` },
+        { title: `${title} — Adepah` },
+        { name: "description", content: `Browse ${title.toLowerCase()} on Adepah with fast delivery.` },
+        { property: "og:title", content: `${title} — Adepah` },
+        { property: "og:description", content: `Browse ${title.toLowerCase()} on Adepah.` },
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary_large_image" },
       ],

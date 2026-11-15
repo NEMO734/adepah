@@ -32,7 +32,7 @@ export function Stars({ rating }: { rating: number }) {
 export function Price({ value }: { value: number }) {
   const { money } = useLocale();
   return (
-    <span className="inline-block -skew-x-6 border-2 border-[#080808] bg-[#ffe600] px-2 py-0.5 font-display text-2xl leading-none text-[#080808] shadow-[3px_3px_0_#e60012]">
+    <span className="inline-block -skew-x-6 border-2 border-[#080808] bg-[#ffe600] px-2 py-0.5 font-display text-2xl leading-none text-[#080808] shadow-[3px_3px_0_#e60012] transition-colors duration-200 group-hover:bg-[#e60012] group-hover:text-white group-hover:border-white group-hover:shadow-[3px_3px_0_#ffe600]">
       {money(value)}
     </span>
   );
@@ -44,10 +44,10 @@ export function ProductCard({ product }: { product: Product }) {
   const discountPct = product.was ? Math.round((1 - product.price / product.was) * 100) : 0;
 
   return (
-    <article className="p5-card group relative flex flex-col justify-between p-3">
-      {/* Discount Comic Starburst */}
+    <article className="p5-card group relative flex flex-col justify-between p-3.5 pt-4">
+      {/* Interactive Unclipped Discount Starburst Badge */}
       {product.was ? (
-        <div className="absolute -top-2.5 -right-2 z-20">
+        <div className="absolute -top-3 right-2 z-30">
           <P5BurstBadge variant="crimson">
             ★ {discountPct}% {t("off")}
           </P5BurstBadge>
@@ -56,21 +56,19 @@ export function ProductCard({ product }: { product: Product }) {
 
       <div>
         <Link to="/product/$id" params={{ id: product.id }} className="block">
-          {/* Jagged Cutout Image Frame */}
-          <div className="relative overflow-hidden border-2 border-white bg-[#1a161b] [clip-path:polygon(0%_0%,100%_2%,98%_100%,2%_98%)]">
+          {/* Themed Color-Shifting Image Frame */}
+          <div className="p5-img-frame">
             <img
               src={product.images[0]}
               alt={product.name}
               loading="lazy"
               width={1024}
               height={1024}
-              className="aspect-square w-full object-cover transition-transform duration-300 group-hover:scale-110 group-hover:rotate-1"
+              className="aspect-square w-full object-cover transition-transform duration-300 group-hover:scale-105 group-hover:rotate-1"
             />
-            {/* Halftone Hover Slash Overlay */}
-            <div className="p5-halftone pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
           </div>
 
-          <h3 className="mt-2.5 line-clamp-2 font-sans text-sm font-bold text-white transition-colors group-hover:text-[#ffe600]">
+          <h3 className="mt-3 line-clamp-2 font-sans text-sm font-bold text-white transition-colors duration-200 group-hover:text-[#ffe600]">
             {product.name}
           </h3>
         </Link>
@@ -88,7 +86,7 @@ export function ProductCard({ product }: { product: Product }) {
         </div>
       </div>
 
-      <div className="mt-3 pt-2 border-t border-white/20">
+      <div className="mt-3 border-t border-white/20 pt-2.5">
         <div className="flex flex-wrap items-baseline gap-2">
           <Price value={product.price} />
           {product.was ? (
@@ -101,7 +99,7 @@ export function ProductCard({ product }: { product: Product }) {
         {d.eligible ? (
           <p className="mt-2 text-[11px] font-medium text-white/80">
             {product.prime ? (
-              <span className="mr-1 inline-block bg-[#e60012] px-1.5 py-0.2 font-display text-[10px] uppercase tracking-wider text-white -skew-x-6">
+              <span className="mr-1 inline-block -skew-x-6 bg-[#e60012] px-1.5 py-0.2 font-display text-[10px] uppercase tracking-wider text-white">
                 {t("freeDelivery")}
               </span>
             ) : (

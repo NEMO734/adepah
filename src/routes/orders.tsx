@@ -9,10 +9,10 @@ import { currentStage, stageLabel, useStore } from "@/lib/store";
 export const Route = createFileRoute("/orders")({
   head: () => ({
     meta: [
-      { title: "Your orders — Marketly" },
-      { name: "description", content: "See all your Marketly orders and their delivery status." },
-      { property: "og:title", content: "Your orders — Marketly" },
-      { property: "og:description", content: "Your Marketly orders and delivery status." },
+      { title: "Your orders — Adepah" },
+      { name: "description", content: "See all your Adepah orders and their delivery status." },
+      { property: "og:title", content: "Your orders — Adepah" },
+      { property: "og:description", content: "Your Adepah orders and delivery status." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

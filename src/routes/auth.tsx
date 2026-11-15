@@ -11,10 +11,10 @@ import { playStamp } from "@/lib/p5-sfx";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Sign in or create an account — Marketly" },
-      { name: "description", content: "Sign in to Marketly to save your cart, orders and personal picks." },
-      { property: "og:title", content: "Sign in — Marketly" },
-      { property: "og:description", content: "Save your cart, orders and personal picks on Marketly." },
+      { title: "Sign in or create an account — Adepah" },
+      { name: "description", content: "Sign in to Adepah to save your cart, orders and personal picks." },
+      { property: "og:title", content: "Sign in — Adepah" },
+      { property: "og:description", content: "Save your cart, orders and personal picks on Adepah." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

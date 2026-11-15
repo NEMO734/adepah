@@ -12,13 +12,13 @@ export const Route = createFileRoute("/info/$slug")({
     return { page };
   },
   head: ({ loaderData }) => {
-    if (!loaderData) return { meta: [{ title: "Page not found — Marketly" }, { name: "robots", content: "noindex" }] };
+    if (!loaderData) return { meta: [{ title: "Page not found — Adepah" }, { name: "robots", content: "noindex" }] };
     const { title, body } = loaderData.page;
     return {
       meta: [
-        { title: `${title} — Marketly` },
+        { title: `${title} — Adepah` },
         { name: "description", content: body[0] },
-        { property: "og:title", content: `${title} — Marketly` },
+        { property: "og:title", content: `${title} — Adepah` },
         { property: "og:description", content: body[0] },
         { property: "og:type", content: "article" },
         { name: "twitter:card", content: "summary" },

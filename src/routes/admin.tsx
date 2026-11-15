@@ -17,9 +17,9 @@ import { playStamp } from "@/lib/p5-sfx";
 export const Route = createFileRoute("/admin")({
   head: () => ({
     meta: [
-      { title: "Master Admin Console — Marketly" },
+      { title: "Master Admin Console — Adepah" },
       { name: "description", content: "Marketplace KPIs, seller moderation, catalogue and sponsored ads, and commission settings." },
-      { property: "og:title", content: "Master Admin Console — Marketly" },
+      { property: "og:title", content: "Master Admin Console — Adepah" },
       { property: "og:description", content: "Run the marketplace: approve sellers, manage listings and set fees." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -176,10 +176,10 @@ function Console() {
 
 function Kpi({ code, label, children }: { code: string; label: string; children: React.ReactNode }) {
   return (
-    <div className="p5-panel relative p-5">
-      <span className="absolute -top-2.5 right-3 border-2 border-white bg-[#e60012] px-2 py-0.2 font-display text-xs text-[#ffe600] -rotate-6">
-        KPI // {code}
-      </span>
+    <div className="p5-panel relative p-5 pt-6">
+      <div className="absolute -top-3 right-3 z-20">
+        <P5BurstBadge variant="crimson">KPI // {code}</P5BurstBadge>
+      </div>
       <div className="font-display text-xs uppercase tracking-wider text-white/75">{label}</div>
       <div className="mt-2 font-display text-3xl text-[#ffe600]">{children}</div>
     </div>

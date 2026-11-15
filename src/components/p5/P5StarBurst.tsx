@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+import { motion } from "motion/react";
+import { useState, type ReactNode } from "react";
+import { playSelect } from "@/lib/p5-sfx";
 
 /**
  * Iconic Persona 5 4-point asymmetric star emblem.
@@ -31,8 +33,22 @@ export function P5Star({
   );
 }
 
+const VARIANTS = ["crimson", "yellow", "white"] as const;
+type BadgeVariant = (typeof VARIANTS)[number];
+
+const PALETTE_MAP: Record<BadgeVariant, string> = {
+  crimson:
+    "bg-[#e60012] text-white border-white shadow-[4px_4px_0_#080808] hover:bg-[#ffe600] hover:text-[#080808] hover:border-[#080808] hover:shadow-[5px_5px_0_#e60012]",
+  yellow:
+    "bg-[#ffe600] text-[#080808] border-[#080808] shadow-[4px_4px_0_#e60012] hover:bg-[#e60012] hover:text-white hover:border-white hover:shadow-[5px_5px_0_#080808]",
+  white:
+    "bg-white text-[#080808] border-[#080808] shadow-[4px_4px_0_#e60012] hover:bg-[#ffe600] hover:text-[#080808] hover:border-[#080808] hover:shadow-[5px_5px_0_#e60012]",
+};
+
 /**
- * Jagged comic-book explosion badge for discounts (-25% OFF!) or callouts.
+ * Unclipped, interactive Persona 5 callout & discount badge.
+ * Uses skewed parallelogram geometry instead of clip-path so all 4 border edges stay 100% crisp.
+ * Hovering and clicking triggers spring physics and cycles Persona 5 palette states without navigating away.
  */
 export function P5BurstBadge({
   children,
@@ -40,22 +56,29 @@ export function P5BurstBadge({
   className = "",
 }: {
   children: ReactNode;
-  variant?: "crimson" | "yellow" | "white";
+  variant?: BadgeVariant;
   className?: string;
 }) {
-  const palette =
-    variant === "yellow"
-      ? "bg-[#ffe600] text-[#080808] border-[#080808] shadow-[3px_3px_0_#e60012]"
-      : variant === "white"
-        ? "bg-white text-[#080808] border-[#080808] shadow-[3px_3px_0_#e60012]"
-        : "bg-[#e60012] text-white border-white shadow-[3px_3px_0_#080808]";
+  const [cycle, setCycle] = useState(0);
+  const startIdx = VARIANTS.indexOf(variant);
+  const activeVariant = VARIANTS[(startIdx + cycle) % VARIANTS.length] ?? variant;
 
   return (
-    <span
-      className={`inline-flex items-center gap-1 border-2 px-2.5 py-0.5 font-display text-xs uppercase tracking-wider -rotate-3 [clip-path:polygon(8%_0%,100%_4%,92%_100%,0%_96%)] ${palette} ${className}`}
+    <motion.button
+      type="button"
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        playSelect();
+        setCycle((c) => c + 1);
+      }}
+      whileHover={{ scale: 1.1, rotate: -6, y: -2 }}
+      whileTap={{ scale: 0.92, rotate: 4 }}
+      transition={{ type: "spring", stiffness: 520, damping: 22 }}
+      className={`inline-flex cursor-pointer select-none items-center gap-1 border-2 px-2.5 py-0.5 font-display text-xs uppercase tracking-wider -skew-x-12 -rotate-3 transition-colors duration-200 ${PALETTE_MAP[activeVariant]} ${className}`}
     >
-      {children}
-    </span>
+      <span className="inline-flex items-center gap-1 skew-x-12">{children}</span>
+    </motion.button>
   );
 }
 

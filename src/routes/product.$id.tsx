@@ -20,13 +20,13 @@ export const Route = createFileRoute("/product/$id")({
   },
   head: ({ loaderData }) => {
     if (!loaderData)
-      return { meta: [{ title: "Product unavailable — Marketly" }, { name: "robots", content: "noindex" }] };
+      return { meta: [{ title: "Product unavailable — Adepah" }, { name: "robots", content: "noindex" }] };
     const p = loaderData.product;
     return {
       meta: [
-        { title: `${p.name} — Marketly` },
+        { title: `${p.name} — Adepah` },
         { name: "description", content: p.description.slice(0, 155) },
-        { property: "og:title", content: `${p.name} — Marketly` },
+        { property: "og:title", content: `${p.name} — Adepah` },
         { property: "og:description", content: p.description.slice(0, 155) },
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary_large_image" },
@@ -98,17 +98,21 @@ function ProductPage() {
         <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_340px]">
           {/* Left Column: Jagged Inspection Frame (Iwai's Untouchable Style) */}
           <div>
-            <div className="p5-panel relative overflow-hidden p-4">
-              <span className="absolute top-3 left-3 z-10 border-2 border-white bg-[#080808] px-2.5 py-0.5 font-display text-xs uppercase tracking-widest text-[#ffe600] -rotate-3">
-                ITEM // {product.id.slice(0, 10).toUpperCase()}
-              </span>
-              <img
-                src={product.images[active]}
-                alt={product.name}
-                width={1024}
-                height={1024}
-                className="aspect-square w-full object-contain transition-transform duration-300 hover:scale-105"
-              />
+            <div className="p5-panel group relative p-4 pt-6">
+              <div className="absolute -top-3 left-3 z-20">
+                <P5BurstBadge variant="black">
+                  ITEM // {product.id.slice(0, 10).toUpperCase()}
+                </P5BurstBadge>
+              </div>
+              <div className="p5-img-frame relative overflow-hidden">
+                <img
+                  src={product.images[active]}
+                  alt={product.name}
+                  width={1024}
+                  height={1024}
+                  className="aspect-square w-full object-contain transition-transform duration-300 group-hover:scale-105"
+                />
+              </div>
             </div>
 
             {product.images.length > 1 && (
@@ -278,7 +282,7 @@ function ProductPage() {
 
             <ul className="mt-5 space-y-2 border-t-2 border-white/20 pt-4 text-xs text-white/75">
               <li className="flex items-center gap-2">
-                <Truck className="size-4 text-[#ffe600]" /> Ships from Marketly
+                <Truck className="size-4 text-[#ffe600]" /> Ships from Adepah
               </li>
               <li className="flex items-center gap-2">
                 <Undo2 className="size-4 text-[#ffe600]" /> 30-day returns

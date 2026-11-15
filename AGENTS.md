@@ -1,7 +1,7 @@
-# Bazaar Builder Friend (Marketly)
+# Adepah
 
 ## Overview
-Full-stack marketplace web application built with **TanStack Start**, **Vite**, **React 19**, **Tailwind CSS v4**, and **Supabase**.
+Full-stack Persona 5-styled marketplace web application built with **TanStack Start**, **Vite**, **React 19**, **Tailwind CSS v4**, and **Supabase**.
 
 ## Guidelines
 - Use standard Vite & TanStack Start conventions (`vite.config.ts`).

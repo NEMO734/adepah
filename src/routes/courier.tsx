@@ -10,10 +10,10 @@ import { playStamp } from "@/lib/p5-sfx";
 export const Route = createFileRoute("/courier")({
   head: () => ({
     meta: [
-      { title: "Courier dashboard — Marketly" },
+      { title: "Courier dashboard — Adepah" },
       { name: "description", content: "Accept delivery jobs and update their status live." },
-      { property: "og:title", content: "Courier dashboard — Marketly" },
-      { property: "og:description", content: "Accept Marketly delivery jobs and update status." },
+      { property: "og:title", content: "Courier dashboard — Adepah" },
+      { property: "og:description", content: "Accept Adepah delivery jobs and update status." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

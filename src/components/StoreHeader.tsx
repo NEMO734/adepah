@@ -43,31 +43,31 @@ export function StoreHeader() {
 
       {/* Main Command Bar */}
       <div className="mx-auto flex max-w-[1540px] flex-wrap items-center gap-3 px-3 py-3">
-        {/* Ransom-Note Cutout Brand Logo */}
+        {/* Ransom-Note Cutout Brand Logo: ADEPAH */}
         <Link
           to="/"
           className="group relative flex items-center gap-1.5 pr-2 select-none"
-          aria-label="Marketly Home"
+          aria-label="Adepah Home"
         >
           <P5Star className="size-7 transition-transform duration-300 group-hover:rotate-90 group-hover:scale-125" spin />
           <div className="flex items-center font-display text-2xl sm:text-3xl tracking-wider uppercase">
-            <span className="bg-[#e60012] text-white border-2 border-white px-1.5 -rotate-3 shadow-[3px_3px_0_#000]">
-              M
-            </span>
-            <span className="bg-white text-[#080808] border-2 border-[#080808] px-1 rotate-2 -ml-0.5">
+            <span className="bg-[#e60012] text-white border-2 border-white px-1.5 -rotate-3 shadow-[3px_3px_0_#000] transition-colors duration-200 group-hover:bg-[#ffe600] group-hover:text-[#080808]">
               A
             </span>
-            <span className="bg-[#080808] text-white border-2 border-white px-1 -rotate-2 -ml-0.5">
-              R
+            <span className="bg-white text-[#080808] border-2 border-[#080808] px-1.5 rotate-2 -ml-0.5 transition-colors duration-200 group-hover:bg-[#e60012] group-hover:text-white">
+              D
             </span>
-            <span className="bg-[#e60012] text-[#ffe600] border-2 border-white px-1 rotate-3 -ml-0.5">
-              K
-            </span>
-            <span className="bg-white text-[#080808] border-2 border-[#080808] px-1 -rotate-2 -ml-0.5">
+            <span className="bg-[#080808] text-white border-2 border-white px-1.5 -rotate-2 -ml-0.5">
               E
             </span>
-            <span className="text-white px-0.5 drop-shadow-[2px_2px_0_#e60012] rotate-2">
-              TLY
+            <span className="bg-[#e60012] text-[#ffe600] border-2 border-white px-1.5 rotate-3 -ml-0.5">
+              P
+            </span>
+            <span className="bg-[#ffe600] text-[#080808] border-2 border-[#080808] px-1.5 -rotate-2 -ml-0.5">
+              A
+            </span>
+            <span className="bg-white text-[#080808] border-2 border-[#e60012] px-1.5 rotate-2 -ml-0.5 shadow-[3px_3px_0_#e60012]">
+              H
             </span>
           </div>
         </Link>
@@ -177,7 +177,7 @@ export function StoreHeader() {
               />
             )}
             <Store className="size-4 skew-x-6 text-[#ffe600]" />
-            <span className="skew-x-6">Sell on Bazaar</span>
+            <span className="skew-x-6">Sell on Adepah</span>
           </Link>
 
           {roles.includes("admin") && (
@@ -189,7 +189,7 @@ export function StoreHeader() {
               {hoveredCmd === "admin" && (
                 <motion.span
                   layoutId="p5-cmd-reticle"
-                  className="absolute inset-0 -z-10 bg-white mix-blend-difference"
+                  className="absolute inset-0 -z-10 bg-[#ffe600]"
                   transition={{ type: "spring", stiffness: 520, damping: 32 }}
                 />
               )}
@@ -269,7 +269,7 @@ export function StoreHeader() {
         </div>
       </div>
 
-      {/* Bottom Diagonal Department Strip with Flying P5 Target Reticle */}
+      {/* Bottom Diagonal Department Strip with Themed Crimson/Yellow Flying Target Reticle */}
       <nav
         className="border-t-2 border-white bg-[#100d10] text-white"
         onMouseLeave={() => setHoveredTab(null)}
@@ -285,13 +285,13 @@ export function StoreHeader() {
                 activeProps={{
                   className: "!bg-[#ffe600] !text-[#080808] !border-[#080808] shadow-[3px_3px_0_#e60012]",
                 }}
-                className="relative z-10 block border border-white/35 bg-[#080808]/90 px-3 py-1 font-display text-xs uppercase tracking-wider text-white -skew-x-12 transition-colors hover:text-[#080808]"
+                className="relative z-10 block border border-white/35 bg-[#080808]/90 px-3 py-1 font-display text-xs uppercase tracking-wider text-white -skew-x-12 transition-colors duration-200 hover:text-[#ffe600]"
               >
                 {hoveredTab === item.id && (
                   <motion.span
                     layoutId="p5-nav-reticle"
-                    className="absolute inset-0 -z-10 bg-white border-2 border-[#e60012] shadow-[4px_4px_0_#e60012]"
-                    transition={{ type: "spring", stiffness: 550, damping: 30 }}
+                    className="absolute inset-0 -z-10 border-2 border-[#ffe600] bg-[#e60012] shadow-[4px_4px_0_#ffe600]"
+                    transition={{ type: "spring", stiffness: 500, damping: 32 }}
                   />
                 )}
                 <span className="inline-block skew-x-12">{item.label}</span>
