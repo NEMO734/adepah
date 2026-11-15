@@ -331,12 +331,12 @@ function ProductPage() {
         )}
 
         {related.length > 0 && (
-          <section className="p5-panel mt-10 p-6">
-            <div className="flex items-center gap-3 border-b-2 border-white/25 pb-4">
-              <P5Star className="size-6" />
+          <section className="p5-panel mt-10 p-3.5 sm:p-6">
+            <div className="flex items-center gap-2 sm:gap-3 border-b-2 border-white/25 pb-4">
+              <P5Star className="size-5 sm:size-6" />
               <RansomText text="MORE IN THIS CATEGORY" size="md" />
             </div>
-            <div className="mt-6 grid grid-cols-2 gap-5 md:grid-cols-3 xl:grid-cols-5">
+            <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-5 md:grid-cols-3 xl:grid-cols-5">
               {related.map((p) => (
                 <ProductCard key={p.id} product={p} />
               ))}

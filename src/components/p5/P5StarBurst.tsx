@@ -33,16 +33,18 @@ export function P5Star({
   );
 }
 
-const VARIANTS = ["crimson", "yellow", "white"] as const;
+const VARIANTS = ["crimson", "yellow", "white", "black"] as const;
 type BadgeVariant = (typeof VARIANTS)[number];
 
 const PALETTE_MAP: Record<BadgeVariant, string> = {
   crimson:
-    "bg-[#e60012] text-white border-white shadow-[4px_4px_0_#080808] hover:bg-[#ffe600] hover:text-[#080808] hover:border-[#080808] hover:shadow-[5px_5px_0_#e60012]",
+    "bg-[#e60012] text-white border-white shadow-[3px_3px_0_#080808] sm:shadow-[4px_4px_0_#080808] hover:bg-[#ffe600] hover:text-[#080808] hover:border-[#080808] hover:shadow-[5px_5px_0_#e60012]",
   yellow:
-    "bg-[#ffe600] text-[#080808] border-[#080808] shadow-[4px_4px_0_#e60012] hover:bg-[#e60012] hover:text-white hover:border-white hover:shadow-[5px_5px_0_#080808]",
+    "bg-[#ffe600] text-[#080808] border-[#080808] shadow-[3px_3px_0_#e60012] sm:shadow-[4px_4px_0_#e60012] hover:bg-[#e60012] hover:text-white hover:border-white hover:shadow-[5px_5px_0_#080808]",
   white:
-    "bg-white text-[#080808] border-[#080808] shadow-[4px_4px_0_#e60012] hover:bg-[#ffe600] hover:text-[#080808] hover:border-[#080808] hover:shadow-[5px_5px_0_#e60012]",
+    "bg-white text-[#080808] border-[#080808] shadow-[3px_3px_0_#e60012] sm:shadow-[4px_4px_0_#e60012] hover:bg-[#ffe600] hover:text-[#080808] hover:border-[#080808] hover:shadow-[5px_5px_0_#e60012]",
+  black:
+    "bg-[#080808] text-[#ffe600] border-white shadow-[3px_3px_0_#e60012] sm:shadow-[4px_4px_0_#e60012] hover:bg-[#e60012] hover:text-white hover:border-white hover:shadow-[5px_5px_0_#ffe600]",
 };
 
 /**
@@ -60,7 +62,7 @@ export function P5BurstBadge({
   className?: string;
 }) {
   const [cycle, setCycle] = useState(0);
-  const startIdx = VARIANTS.indexOf(variant);
+  const startIdx = Math.max(0, VARIANTS.indexOf(variant));
   const activeVariant = VARIANTS[(startIdx + cycle) % VARIANTS.length] ?? variant;
 
   return (
@@ -72,12 +74,12 @@ export function P5BurstBadge({
         playSelect();
         setCycle((c) => c + 1);
       }}
-      whileHover={{ scale: 1.1, rotate: -6, y: -2 }}
+      whileHover={{ scale: 1.08, rotate: -6, y: -2 }}
       whileTap={{ scale: 0.92, rotate: 4 }}
       transition={{ type: "spring", stiffness: 520, damping: 22 }}
-      className={`inline-flex cursor-pointer select-none items-center gap-1 border-2 px-2.5 py-0.5 font-display text-xs uppercase tracking-wider -skew-x-12 -rotate-3 transition-colors duration-200 ${PALETTE_MAP[activeVariant]} ${className}`}
+      className={`inline-flex max-w-full cursor-pointer select-none items-center gap-1 border-2 px-2 py-0.5 sm:px-2.5 sm:py-0.5 font-display text-[10px] sm:text-xs leading-tight uppercase tracking-wider -skew-x-12 -rotate-3 transition-colors duration-200 ${PALETTE_MAP[activeVariant]} ${className}`}
     >
-      <span className="inline-flex items-center gap-1 skew-x-12">{children}</span>
+      <span className="inline-flex flex-wrap items-center gap-1 skew-x-12 text-left">{children}</span>
     </motion.button>
   );
 }

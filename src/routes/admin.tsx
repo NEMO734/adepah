@@ -195,7 +195,7 @@ function Sellers({ shops, reload }: { shops: ShopRow[]; reload: () => void }) {
   };
   const shown = shops.filter((s) => (s.name + s.description + s.status).toLowerCase().includes(q.toLowerCase()));
   return (
-    <div className="p5-panel p-5">
+    <div className="p5-panel overflow-x-auto p-5">
       <Input placeholder="Search shops…" value={q} onChange={(e) => setQ(e.target.value)} className="p5-input mb-4 max-w-sm" />
       <table className="w-full text-sm">
         <thead className="border-b-2 border-white text-left font-display text-xs uppercase tracking-wider text-[#ffe600]">

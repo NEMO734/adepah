@@ -48,7 +48,7 @@ function SearchPage() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-5 md:grid-cols-3 xl:grid-cols-5">
+          <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-5 md:grid-cols-3 xl:grid-cols-5">
             {results.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}

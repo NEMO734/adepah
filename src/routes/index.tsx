@@ -184,10 +184,10 @@ function Index() {
           </section>
 
           {/* Today's Deals Panel */}
-          <section className="p5-panel mt-12 p-6">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-white/25 pb-4">
-              <div className="flex items-center gap-3">
-                <P5Star className="size-7" spin />
+          <section className="p5-panel mt-12 p-3.5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 border-b-2 border-white/25 pb-4">
+              <div className="flex items-center gap-2 sm:gap-3">
+                <P5Star className="size-6 sm:size-7" spin />
                 <RansomText text={t("todaysDeals")} size="md" />
               </div>
               <Link
@@ -199,7 +199,7 @@ function Index() {
               </Link>
             </div>
 
-            <div className="mt-7 grid grid-cols-2 gap-6 md:grid-cols-3 xl:grid-cols-6">
+            <div className="mt-7 grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-6 md:grid-cols-3 xl:grid-cols-6">
               {deals.map((p) => (
                 <ProductCard key={p.id} product={p} />
               ))}
@@ -208,21 +208,21 @@ function Index() {
 
           {/* Personalized "Picked For You" Confidant Feed */}
           {feed && (
-            <section className="p5-panel mt-12 p-6">
+            <section className="p5-panel mt-12 p-3.5 sm:p-6">
               <div className="border-b-2 border-white/25 pb-4">
-                <div className="flex items-center gap-3">
-                  <P5Star className="size-6" />
+                <div className="flex items-center gap-2 sm:gap-3">
+                  <P5Star className="size-5 sm:size-6" />
                   <RansomText text="PICKED FOR YOU" size="md" />
                 </div>
                 <p className="mt-2 font-display text-xs uppercase tracking-widest text-[#ffe600]">
                   ★ Tailored to what you view, save and acquire
                 </p>
               </div>
-              <div className="mt-7 grid grid-cols-2 gap-6 md:grid-cols-3 xl:grid-cols-5">
+              <div className="mt-7 grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-6 md:grid-cols-3 xl:grid-cols-5">
                 {feed.map((f) => (
-                  <div key={f.product.id} className="relative">
+                  <div key={f.product.id} className="relative min-w-0">
                     {f.source === "recommended" && (
-                      <div className="absolute -top-3 left-2 z-30">
+                      <div className="absolute -top-3.5 left-1.5 sm:left-2 z-30">
                         <P5BurstBadge variant="yellow">★ TARGET PICK</P5BurstBadge>
                       </div>
                     )}
