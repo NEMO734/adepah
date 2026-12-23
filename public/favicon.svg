@@ -1,19 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- Tilted Crimson Cutout Tile -->
-  <polygon points="4,6 60,2 58,58 2,62" fill="#E60012" stroke="#FFFFFF" stroke-width="3" />
-  <!-- Inner Pitch Black Cutout Shard -->
-  <polygon points="9,11 55,8 52,54 7,56" fill="#080808" />
-  <!-- Persona 5 Rebellion Yellow 4-Point Star -->
-  <polygon
-    points="32,4 39,23 60,27 40,38 45,60 29,43 7,50 22,31 9,13 27,21"
-    fill="#FFE600"
-    stroke="#FFFFFF"
-    stroke-width="2.5"
-    stroke-linejoin="miter"
-  />
-  <!-- Inner Crimson Star Core -->
-  <polygon
-    points="32,16 36,26 47,29 37,35 39,46 30,37 19,41 26,31 20,21 29,25"
-    fill="#E60012"
-  />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="14" fill="#0f172a"/>
+  <path d="M32 10L52 21.5V44.5L32 56L12 44.5V21.5L32 10Z" stroke="#38bdf8" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M32 10V33M32 33L52 21.5M32 33L12 21.5" stroke="#38bdf8" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="32" cy="33" r="4.5" fill="#10b981"/>
 </svg>

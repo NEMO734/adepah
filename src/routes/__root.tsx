@@ -1,43 +1,31 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
-  Outlet,
+  HeadContent,
   Link,
+  Outlet,
+  Scripts,
   createRootRouteWithContext,
   useRouter,
-  HeadContent,
-  Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { StoreProvider } from "../lib/store";
-import { LocaleProvider } from "../lib/locale";
 import { AuthProvider } from "../lib/auth";
-import { StoreFooter } from "../components/StoreFooter";
-import { loadSellerProducts } from "../lib/sellerCatalog";
-import { P5RouteTransition } from "../components/p5/P5RouteTransition";
-import { RansomText } from "../components/p5/RansomText";
-import { initP5AudioDelegation } from "../lib/p5-sfx";
+import { LogisticsProvider } from "../lib/logisticsStore";
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4 p5-halftone">
-      <div className="p5-panel max-w-lg p-8 text-center">
-        <div className="inline-block bg-[#e60012] border-2 border-white px-4 py-1 -rotate-3 font-comic text-5xl text-[#ffe600] shadow-[4px_4px_0_#000]">
-          404 // DEAD END
-        </div>
-        <div className="mt-5 flex justify-center">
-          <RansomText text="PAGE NOT FOUND" size="md" />
-        </div>
-        <p className="mt-4 text-sm text-muted-foreground">
-          The route you&apos;re looking for doesn&apos;t exist or has vanished into Mementos.
+    <div className="flex min-h-screen items-center justify-center bg-[#090d16] px-4">
+      <div className="coeur-card max-w-md p-8 text-center">
+        <p className="font-mono text-xs uppercase tracking-widest text-sky-400">404 // Route Not Found</p>
+        <h1 className="mt-2 text-2xl font-bold text-white">Tracking route unavailable</h1>
+        <p className="mt-2 text-sm text-slate-400">
+          The page you requested does not exist in Coeur Logistics.
         </p>
-        <div className="mt-6">
-          <Link to="/" className="p5-btn-primary">
-            ▶ Return to Base
-          </Link>
-        </div>
+        <Link to="/" className="coeur-btn-primary mt-6">
+          Back to Control Tower
+        </Link>
       </div>
     </div>
   );
@@ -46,28 +34,24 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
-
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4 p5-halftone">
-      <div className="p5-panel max-w-lg p-8 text-center">
-        <div className="flex justify-center">
-          <RansomText text="SYSTEM AMBUSH" size="md" />
-        </div>
-        <p className="mt-3 text-sm text-muted-foreground">
-          Something went wrong loading this page. Try refreshing or head back home.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
+    <div className="flex min-h-screen items-center justify-center bg-[#090d16] px-4">
+      <div className="coeur-card max-w-md p-8 text-center">
+        <p className="font-mono text-xs uppercase tracking-widest text-rose-400">System Error</p>
+        <h1 className="mt-2 text-xl font-bold text-white">Something went wrong</h1>
+        <p className="mt-2 text-sm text-slate-400">Try refreshing this view or returning home.</p>
+        <div className="mt-6 flex justify-center gap-3">
           <button
             onClick={() => {
               router.invalidate();
               reset();
             }}
-            className="p5-btn-primary"
+            className="coeur-btn-primary"
           >
-            ▶ Try Again
+            Retry
           </button>
-          <a href="/" className="p5-btn-secondary">
-            Go Home
+          <a href="/" className="coeur-btn-secondary">
+            Home
           </a>
         </div>
       </div>
@@ -76,34 +60,30 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  loader: () => loadSellerProducts(),
   head: () => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Adepah — Steal the Deals & Track Live" },
-      { name: "description", content: "Browse Adepah, steal the deals, and track your delivery live in high-contrast style." },
-      { property: "og:title", content: "Adepah — Steal the Deals & Track Live" },
-      { property: "og:description", content: "Browse Adepah, steal the deals, and track your delivery live." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
+      { title: "Coeur Logistics — Multi-Hub Warehouse & Live Delivery Engine" },
+      {
+        name: "description",
+        content:
+          "Nearest-warehouse dispatch, append-only chain of custody, live mid-transit rerouting, and in-transit RTO handling.",
+      },
+      { name: "theme-color", content: "#090d16" },
     ],
     links: [
-      {
-        rel: "stylesheet",
-        href: appCss,
-      },
+      { rel: "stylesheet", href: appCss },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Anton&family=Bangers&family=Bebas+Neue&family=Chakra+Petch:ital,wght@0,400;0,600;0,700;1,700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap",
       },
-      { rel: "icon", href: "/favicon.svg?v=p5", type: "image/svg+xml" },
-      { rel: "alternate icon", href: "/favicon.ico?v=p5", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
     ],
   }),
-
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
@@ -116,7 +96,7 @@ function RootShell({ children }: { children: ReactNode }) {
       <head>
         <HeadContent />
       </head>
-      <body className="bg-[#070607] text-foreground antialiased selection:bg-[#e60012] selection:text-[#ffe600]">
+      <body className="bg-[#090d16] text-slate-200 antialiased">
         {children}
         <Scripts />
       </body>
@@ -126,22 +106,13 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-
-  useEffect(() => {
-    return initP5AudioDelegation();
-  }, []);
-
   return (
     <QueryClientProvider client={queryClient}>
-      <LocaleProvider>
-        <AuthProvider>
-          <StoreProvider>
-            <P5RouteTransition />
-            <Outlet />
-            <StoreFooter />
-          </StoreProvider>
-        </AuthProvider>
-      </LocaleProvider>
+      <AuthProvider>
+        <LogisticsProvider>
+          <Outlet />
+        </LogisticsProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

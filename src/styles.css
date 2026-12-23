@@ -1,418 +1,146 @@
 @import "tailwindcss" source(none);
 @source "../src";
-@import "tw-animate-css";
-
-@custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --radius-sm: 0px;
-  --radius-md: 0px;
-  --radius-lg: 0px;
-  --radius-xl: 0px;
-  --radius-2xl: 0px;
-  --radius-3xl: 0px;
-  --radius-4xl: 0px;
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-ring-offset-background: var(--background);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-deal: var(--deal);
-  --color-price: var(--price);
-  --color-star: var(--star);
-  --color-nav: var(--nav);
-  --color-nav-foreground: var(--nav-foreground);
-  --font-display: "Anton", "Bebas Neue", Impact, ui-sans-serif, sans-serif;
-  --font-comic: "Bangers", "Anton", Impact, cursive;
-  --font-sans: "Chakra Petch", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-:root,
-.dark {
-  --radius: 0rem;
+:root {
   color-scheme: dark;
-  /* Persona 5 Royal High-Contrast Palette (OKLCH) */
-  --background: oklch(0.11 0.01 25);           /* Abyssal Ink Black (#070607) */
-  --foreground: oklch(0.985 0.005 0);          /* Stark Cutout White (#FAFAFA) */
-  --card: oklch(0.155 0.015 25);               /* Deep Comic Charcoal (#110E10) */
-  --card-foreground: var(--foreground);
-  --popover: oklch(0.14 0.02 25);
-  --popover-foreground: var(--foreground);
-  --primary: oklch(0.57 0.245 27.5);           /* Phantom Crimson (#E60012) */
-  --primary-foreground: oklch(0.99 0.002 0);   /* Pure White */
-  --secondary: oklch(0.21 0.02 25);            /* Dark Slate Cutout */
-  --secondary-foreground: var(--foreground);
-  --muted: oklch(0.2 0.015 25);
-  --muted-foreground: oklch(0.76 0.015 25);
-  --accent: oklch(0.91 0.195 98);              /* Rebellion Yellow (#FFE600) */
-  --accent-foreground: oklch(0.11 0.01 25);    /* Pitch Black on Yellow */
-  --destructive: oklch(0.6 0.25 27.5);
-  --destructive-foreground: oklch(0.99 0.002 0);
-  --border: oklch(0.96 0.005 0);               /* Crisp White Cutout Stroke */
-  --input: oklch(0.32 0.03 27);
-  --ring: var(--accent);
-  --deal: oklch(0.57 0.245 27.5);              /* Phantom Crimson */
-  --price: oklch(0.91 0.195 98);               /* Rebellion Yellow */
-  --star: oklch(0.91 0.195 98);                /* Rebellion Yellow */
-  --nav: oklch(0.09 0.01 25);                  /* Pitch Black Command Strip */
-  --nav-foreground: var(--foreground);
-  --chart-1: var(--primary);
-  --chart-2: var(--accent);
-  --chart-3: oklch(0.985 0.005 0);
-  --chart-4: oklch(0.68 0.2 27.5);
-  --chart-5: oklch(0.8 0.15 95);
-  --sidebar: var(--card);
-  --sidebar-foreground: var(--foreground);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: var(--secondary);
-  --sidebar-accent-foreground: var(--foreground);
-  --sidebar-border: var(--border);
-  --sidebar-ring: var(--ring);
 }
 
 @layer base {
-  * {
-    border-color: rgba(255, 255, 255, 0.22);
-  }
-
   body {
-    background-color: #070607;
-    color: var(--color-foreground);
+    background-color: #090d16;
+    color: #e2e8f0;
+    font-family: var(--font-sans);
     overflow-x: hidden;
-    selection-background-color: #e60012;
+    -webkit-font-smoothing: antialiased;
   }
 
   ::selection {
-    background: #e60012;
-    color: #ffe600;
+    background: rgba(56, 189, 248, 0.3);
+    color: #f8fafc;
   }
 }
 
-/* ============================================================================
-   PERSONA 5 SHADERS, HALFTONES & GEOMETRY UTILITIES
-   ============================================================================ */
-
-/* Ben-Day Comic Halftone Overlay */
-.p5-halftone {
-  background-image: radial-gradient(rgba(230, 0, 18, 0.26) 1.5px, transparent 1.6px);
-  background-size: 10px 10px;
+/* Subtle control-tower grid backdrop */
+.coeur-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+  background-size: 36px 36px;
 }
 
-.p5-halftone-white {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1.25px, transparent 1.35px);
-  background-size: 9px 9px;
+/* Clean elevated slate surfaces */
+.coeur-card {
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 0.75rem;
+  backdrop-filter: blur(8px);
 }
 
-.p5-halftone-black {
-  background-image: radial-gradient(rgba(0, 0, 0, 0.35) 1.75px, transparent 1.85px);
-  background-size: 8px 8px;
+.coeur-input {
+  width: 100%;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(9, 13, 22, 0.85);
+  padding: 0.55rem 0.75rem;
+  font-size: 0.875rem;
+  color: #f8fafc;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-/* Diagonal Hazard / Zebrastripe Pattern */
-.p5-stripes {
-  background: repeating-linear-gradient(
-    -45deg,
-    #e60012,
-    #e60012 12px,
-    #080808 12px,
-    #080808 24px
-  );
+.coeur-input::placeholder {
+  color: rgba(148, 163, 184, 0.55);
 }
 
-.p5-stripes-subtle {
-  background: repeating-linear-gradient(
-    -35deg,
-    rgba(230, 0, 18, 0.14),
-    rgba(230, 0, 18, 0.14) 10px,
-    transparent 10px,
-    transparent 22px
-  );
-}
-
-/* Jagged Comic Panels & Cards (No outer clip-path so floating corner badges never clip) */
-.p5-panel {
-  position: relative;
-  background: #100e10;
-  border: 3px solid #ffffff;
-  box-shadow: 6px 6px 0px #e60012, 10px 10px 0px #000000;
-}
-
-.p5-panel-red {
-  position: relative;
-  background: #e60012;
-  color: #ffffff;
-  border: 3px solid #ffffff;
-  box-shadow: 7px 7px 0px #000000, -3px -3px 0px #ffe600;
-}
-
-/* Themed Image Container that shifts studio-white backgrounds on hover */
-.p5-img-frame {
-  position: relative;
-  overflow: hidden;
-  border: 2.5px solid #ffffff;
-  background-color: #181418;
-  transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
-}
-
-.p5-img-frame::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: linear-gradient(135deg, rgba(230, 0, 18, 0.08) 0%, rgba(255, 230, 0, 0.04) 100%);
-  mix-blend-mode: multiply;
-  transition: background 0.28s ease, opacity 0.28s ease;
-}
-
-.p5-img-frame::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  background-image: radial-gradient(rgba(230, 0, 18, 0.24) 1.5px, transparent 1.6px);
-  background-size: 10px 10px;
-  opacity: 0;
-  transition: opacity 0.25s ease;
-}
-
-.group:hover .p5-img-frame,
-.p5-img-frame:hover {
-  border-color: #ffe600;
-  background-color: #26070c;
-  box-shadow: inset 0 0 28px rgba(230, 0, 18, 0.35), 4px 4px 0px #e60012;
-}
-
-.group:hover .p5-img-frame::before,
-.p5-img-frame:hover::before {
-  background: linear-gradient(135deg, rgba(230, 0, 18, 0.32) 0%, rgba(255, 230, 0, 0.28) 100%);
-}
-
-.group:hover .p5-img-frame::after,
-.p5-img-frame:hover::after {
-  opacity: 1;
-}
-
-.p5-card {
-  position: relative;
-  background: #110f12;
-  border: 2.5px solid #ffffff;
-  box-shadow: 5px 5px 0px #e60012;
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.18s ease;
-}
-
-.p5-card:hover {
-  transform: translate(-3px, -4px) rotate(-0.8deg);
-  border-color: #ffe600;
-  box-shadow: 8px 8px 0px #e60012, -3px -3px 0px #ffffff;
-}
-
-/* Persona 5 Jagged Shard Buttons */
-.p5-btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  font-family: var(--font-display);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  background: #e60012;
-  color: #ffffff;
-  border: 2.5px solid #ffffff;
-  padding: 0.55rem 1.25rem;
-  box-shadow: 4px 4px 0px #000000;
-  transform: skewX(-6deg);
-  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 0.15s ease,
-    color 0.15s ease,
-    border-color 0.15s ease;
-  cursor: pointer;
-}
-
-.p5-btn-primary:hover:not(:disabled) {
-  background: #ffe600;
-  color: #080808;
-  border-color: #080808;
-  transform: skewX(-10deg) scale(1.04) translateY(-2px);
-}
-
-.p5-btn-primary:active:not(:disabled) {
-  transform: skewX(-10deg) scale(0.96);
-}
-
-.p5-btn-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  font-family: var(--font-display);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  background: #0b0a0c;
-  color: #ffffff;
-  border: 2px solid #ffffff;
-  padding: 0.5rem 1.15rem;
-  box-shadow: 4px 4px 0px #e60012;
-  transform: skewX(-5deg);
-  transition: all 0.15s cubic-bezier(0.22, 1, 0.36, 1);
-  cursor: pointer;
-}
-
-.p5-btn-secondary:hover:not(:disabled) {
-  background: #ffffff;
-  color: #080808;
-  border-color: #e60012;
-  transform: skewX(-9deg) scale(1.04);
-}
-
-.p5-btn-yellow {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  font-family: var(--font-display);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  background: #ffe600;
-  color: #080808;
-  border: 2.5px solid #080808;
-  padding: 0.55rem 1.25rem;
-  box-shadow: 4px 4px 0px #e60012;
-  transform: skewX(-6deg);
-  transition: all 0.15s cubic-bezier(0.22, 1, 0.36, 1);
-  cursor: pointer;
-}
-
-.p5-btn-yellow:hover:not(:disabled) {
-  background: #e60012;
-  color: #ffffff;
-  border-color: #ffffff;
-  transform: skewX(-10deg) scale(1.05) rotate(-1deg);
-}
-
-/* Skewed P5 Form Inputs */
-.p5-input {
-  background: #070608;
-  color: #ffffff;
-  border: 2px solid #ffffff;
-  padding: 0.55rem 0.85rem;
-  font-family: var(--font-sans);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
-}
-
-.p5-input:focus {
+.coeur-input:focus {
   outline: none;
-  border-color: #ffe600;
-  box-shadow: 4px 4px 0px #e60012;
-  transform: translate(-1px, -1px);
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
 }
 
-/* Speech Bubble Tail */
-.p5-speech-bubble {
-  position: relative;
-  background: #ffffff;
-  color: #080808;
-  border: 3px solid #080808;
-  box-shadow: 5px 5px 0px #e60012;
+.coeur-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.5rem;
+  background: #0ea5e9;
+  color: #090d16;
+  font-weight: 600;
+  font-size: 0.875rem;
+  padding: 0.55rem 1rem;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+  cursor: pointer;
 }
 
-/* Rubber Stamp Slam Animation ("TAKE YOUR HEART" / "DEAL SEALED") */
-@keyframes p5-stamp-slam {
-  0% {
-    opacity: 0;
-    transform: scale(2.8) rotate(-22deg);
-  }
-  65% {
-    opacity: 1;
-    transform: scale(0.9) rotate(-8deg);
-  }
-  82% {
-    transform: scale(1.06) rotate(-11deg);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1) rotate(-9deg);
-  }
+.coeur-btn-primary:hover:not(:disabled) {
+  background: #38bdf8;
 }
 
-.animate-p5-stamp {
-  animation: p5-stamp-slam 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.coeur-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
-@keyframes p5-star-spin {
-  0% {
-    transform: rotate(0deg) scale(1);
-  }
-  50% {
-    transform: rotate(180deg) scale(1.12);
-  }
-  100% {
-    transform: rotate(360deg) scale(1);
-  }
+.coeur-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(30, 41, 59, 0.65);
+  color: #e2e8f0;
+  font-weight: 500;
+  font-size: 0.875rem;
+  padding: 0.55rem 1rem;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+  cursor: pointer;
 }
 
-.animate-p5-star {
-  animation: p5-star-spin 9s linear infinite;
+.coeur-btn-secondary:hover:not(:disabled) {
+  border-color: rgba(148, 163, 184, 0.55);
+  background: rgba(51, 65, 85, 0.75);
 }
 
-@keyframes p5-pulse-slash {
-  0%, 100% {
-    transform: skewX(-12deg) translateX(0px);
-  }
-  50% {
-    transform: skewX(-12deg) translateX(4px);
-  }
+.coeur-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.5rem;
+  background: #ef4444;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.875rem;
+  padding: 0.55rem 1rem;
+  transition: background-color 0.15s ease;
+  cursor: pointer;
 }
 
-.animate-p5-slash {
-  animation: p5-pulse-slash 1.4s ease-in-out infinite;
+.coeur-btn-danger:hover:not(:disabled) {
+  background: #f87171;
 }
 
-/* Custom High-Contrast Scrollbar */
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+.coeur-btn-amber {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.5rem;
+  background: #f59e0b;
+  color: #090d16;
+  font-weight: 600;
+  font-size: 0.875rem;
+  padding: 0.55rem 1rem;
+  transition: background-color 0.15s ease;
+  cursor: pointer;
 }
-::-webkit-scrollbar-track {
-  background: #080808;
-  border-left: 2px solid #ffffff;
-}
-::-webkit-scrollbar-thumb {
-  background: #e60012;
-  border: 2px solid #ffffff;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #ffe600;
+
+.coeur-btn-amber:hover:not(:disabled) {
+  background: #fbbf24;
 }

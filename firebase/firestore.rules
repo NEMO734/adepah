@@ -1,9 +1,9 @@
 rules_version = '2';
 
 // =============================================================================
-// ADEPAH — Firebase Firestore Security Rules
+// COEUR LOGISTICS — Firebase Firestore Security Rules
 // Deploy in Firebase Console -> Firestore Database -> Rules
-// Shared by both the Web App (Customer + Ops) and future Mobile App (Flutter/RN)
+// Shared by Web (Customer + Ops + Driver PWA) & Future Native Mobile App
 // =============================================================================
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -12,86 +12,50 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function userDoc() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    function userRole() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role
+        : 'customer';
     }
 
-    function hasRole(role) {
-      return isSignedIn()
-        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && (role in userDoc().roles);
+    function isOps() {
+      return userRole() in ['admin', 'warehouse_manager'];
     }
 
-    function isAdmin() {
-      return hasRole('admin');
-    }
-
-    function isDriverOrAdmin() {
-      return hasRole('driver') || hasRole('admin');
+    function isStaff() {
+      return userRole() in ['admin', 'warehouse_manager', 'driver'];
     }
 
     // Users & Roles
     match /users/{uid} {
-      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow read: if isSignedIn() && (request.auth.uid == uid || isOps());
       allow create: if isSignedIn() && request.auth.uid == uid;
-      allow update: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow update: if isSignedIn() && (request.auth.uid == uid || isOps());
     }
 
-    // Warehouses / Hubs (Public read for nearest-hub calculation, Admin write)
+    // Warehouses / Hubs (Public read for nearest-hub dispatch, Ops write)
     match /warehouses/{warehouseId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if isOps();
     }
 
-    // Orders / Shipments & Append-Only Chain-of-Custody Events
-    match /orders/{orderId} {
-      allow read: if isSignedIn()
-        && (resource.data.userId == request.auth.uid || isDriverOrAdmin());
-      allow create: if isSignedIn();
-      allow update: if isSignedIn()
-        && (resource.data.userId == request.auth.uid || isDriverOrAdmin());
+    // Shipments & Strictly Append-Only Chain-of-Custody Events
+    match /shipments/{trackingId} {
+      // Customers can look up a shipment by exact tracking ID; staff can list all
+      allow get: if true;
+      allow list: if isSignedIn() && (isStaff() || resource.data.createdByUid == request.auth.uid);
+      allow create: if true;
+      allow update: if isStaff()
+        || (isSignedIn() && resource.data.createdByUid == request.auth.uid)
+        || request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'activeDestination', 'rerouteAlert', 'rtoAlert', 'events', 'updatedAt']);
 
-      // Chain-of-custody audit trail is strictly append-only (never edit/delete history!)
-      match /shipmentEvents/{eventId} {
-        allow read: if isSignedIn();
-        allow create: if isSignedIn();
+      // Chain-of-custody log is strictly append-only (never edit or delete history)
+      match /events/{eventId} {
+        allow read: if true;
+        allow create: if true;
         allow update, delete: if false;
       }
-    }
-
-    // User Carts & Recommendation Scores
-    match /carts/{uid} {
-      allow read, write: if isSignedIn() && request.auth.uid == uid;
-    }
-    match /categoryScores/{uid} {
-      allow read, write: if isSignedIn() && request.auth.uid == uid;
-    }
-
-    // Marketplace Shops, Seller Listings, Creator Tiers
-    match /shops/{ownerId} {
-      allow read: if true;
-      allow create, update: if isSignedIn() && (request.auth.uid == ownerId || isAdmin());
-    }
-    match /sellerProducts/{productId} {
-      allow read: if true;
-      allow create: if isSignedIn() && request.resource.data.owner_id == request.auth.uid;
-      allow update, delete: if isSignedIn() && (resource.data.owner_id == request.auth.uid || isAdmin());
-    }
-    match /creatorTiers/{tierId} {
-      allow read: if true;
-      allow create: if isSignedIn() && request.resource.data.owner_id == request.auth.uid;
-      allow update, delete: if isSignedIn() && (resource.data.owner_id == request.auth.uid || isAdmin());
-    }
-
-    // Platform Commission Fees & Disputes
-    match /feeSettings/{category} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-    match /disputes/{disputeId} {
-      allow create: if isSignedIn();
-      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow update: if isAdmin();
     }
   }
 }

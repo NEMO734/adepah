@@ -1,6 +1,6 @@
 /**
  * =============================================================================
- * ADEPAH — Multi-Hub Warehouse, Proximity Dispatch, Chain-of-Custody,
+ * COEUR LOGISTICS — Multi-Hub Warehouse, Proximity Dispatch, Chain-of-Custody,
  * Rerouting & In-Transit Cancellation (RTO) Domain Engine
  * =============================================================================
  */
@@ -29,45 +29,93 @@ export type Warehouse = {
 };
 
 export type ShipmentStatus =
-  | "placed"
-  | "at_warehouse"
-  | "in_transit"
-  | "out_for_delivery"
-  | "rerouted"
-  | "cancel_requested_rto"
-  | "returned_to_origin"
-  | "cancelled"
-  | "delivered";
+  | "CREATED"
+  | "AT_WAREHOUSE"
+  | "IN_TRANSIT"
+  | "OUT_FOR_DELIVERY"
+  | "REROUTED"
+  | "CANCEL_REQUESTED_RTO"
+  | "RETURNED_TO_ORIGIN"
+  | "CANCELLED"
+  | "DELIVERED";
 
-export const ACTIVE_PROGRESS_STAGES: ShipmentStatus[] = [
-  "placed",
-  "at_warehouse",
-  "in_transit",
-  "out_for_delivery",
-  "delivered",
+export const STANDARD_FLOW: ShipmentStatus[] = [
+  "CREATED",
+  "AT_WAREHOUSE",
+  "IN_TRANSIT",
+  "OUT_FOR_DELIVERY",
+  "DELIVERED",
 ];
 
-export const SHIPMENT_STATUS_LABEL: Record<ShipmentStatus, string> = {
-  placed: "Order Created",
-  at_warehouse: "Checked In at Warehouse",
-  in_transit: "In Transit (Driver Custody)",
-  out_for_delivery: "Out for Final Delivery",
-  rerouted: "Rerouted Mid-Transit",
-  cancel_requested_rto: "Cancel Requested — Return to Origin (RTO)",
-  returned_to_origin: "Returned to Warehouse (RTO Complete)",
-  cancelled: "Cancelled Before Dispatch",
-  delivered: "Delivered",
+export const STATUS_META: Record<
+  ShipmentStatus,
+  { label: string; shortLabel: string; badgeClass: string; dotClass: string }
+> = {
+  CREATED: {
+    label: "Created",
+    shortLabel: "Created",
+    badgeClass: "border-slate-500/40 bg-slate-500/15 text-slate-200",
+    dotClass: "bg-slate-400",
+  },
+  AT_WAREHOUSE: {
+    label: "At Warehouse",
+    shortLabel: "At Hub",
+    badgeClass: "border-sky-500/40 bg-sky-500/15 text-sky-300",
+    dotClass: "bg-sky-400",
+  },
+  IN_TRANSIT: {
+    label: "In Transit",
+    shortLabel: "In Transit",
+    badgeClass: "border-indigo-500/40 bg-indigo-500/15 text-indigo-300",
+    dotClass: "bg-indigo-400",
+  },
+  OUT_FOR_DELIVERY: {
+    label: "Out for Delivery",
+    shortLabel: "Out for Delivery",
+    badgeClass: "border-cyan-500/40 bg-cyan-500/15 text-cyan-300",
+    dotClass: "bg-cyan-400",
+  },
+  REROUTED: {
+    label: "Rerouted Mid-Transit",
+    shortLabel: "Rerouted",
+    badgeClass: "border-amber-500/50 bg-amber-500/15 text-amber-300",
+    dotClass: "bg-amber-400",
+  },
+  CANCEL_REQUESTED_RTO: {
+    label: "Cancel Requested (RTO)",
+    shortLabel: "RTO Active",
+    badgeClass: "border-rose-500/50 bg-rose-500/20 text-rose-300",
+    dotClass: "bg-rose-500",
+  },
+  RETURNED_TO_ORIGIN: {
+    label: "Returned to Warehouse",
+    shortLabel: "RTO Closed",
+    badgeClass: "border-orange-500/40 bg-orange-500/15 text-orange-300",
+    dotClass: "bg-orange-400",
+  },
+  CANCELLED: {
+    label: "Cancelled Pre-Dispatch",
+    shortLabel: "Cancelled",
+    badgeClass: "border-slate-600/50 bg-slate-700/30 text-slate-400",
+    dotClass: "bg-slate-500",
+  },
+  DELIVERED: {
+    label: "Delivered",
+    shortLabel: "Delivered",
+    badgeClass: "border-emerald-500/40 bg-emerald-500/15 text-emerald-300",
+    dotClass: "bg-emerald-400",
+  },
 };
 
 export type CustodyActor = "system" | "customer" | "warehouse" | "driver" | "admin";
 
 /**
  * Strictly append-only chain-of-custody record.
- * Never overwrite history — every scan, hub assignment, handoff, reroute, or RTO appends a new row.
+ * Never overwrite history — every intake, hub dispatch, scan, reroute, or RTO appends a new event.
  */
 export type ShipmentEvent = {
   id: string;
-  shipmentId: string;
+  trackingId: string;
   status: ShipmentStatus;
   warehouseId?: string | undefined;
   warehouseName?: string | undefined;
@@ -112,6 +160,44 @@ export type RtoAlert = {
   completedByDriver?: string | undefined;
 };
 
+export type Shipment = {
+  trackingId: string;
+  status: ShipmentStatus;
+  priority: "standard" | "express";
+  sender: {
+    name: string;
+    phone: string;
+    pickupAddress: string;
+  };
+  receiver: {
+    name: string;
+    phone: string;
+  };
+  packageInfo: {
+    description: string;
+    weightKg: number;
+    category: string;
+    photoUrl?: string | undefined;
+  };
+  originWarehouseId: string;
+  originWarehouseCode: string;
+  originWarehouseName: string;
+  dispatchDistanceKm: number;
+  originalDestination: DeliveryDestination;
+  activeDestination: DeliveryDestination;
+  driverId?: string | undefined;
+  driverName?: string | undefined;
+  rerouteAlert?: RerouteAlert | undefined;
+  rtoAlert?: RtoAlert | undefined;
+  proofOfDeliveryUrl?: string | undefined;
+  proofOfDeliveryAt?: number | undefined;
+  createdByUid?: string | undefined;
+  createdAt: number;
+  updatedAt: number;
+  /** Strictly append-only chain of custody audit trail. */
+  events: ShipmentEvent[];
+};
+
 export type DeliveryZonePreset = {
   id: string;
   label: string;
@@ -120,9 +206,8 @@ export type DeliveryZonePreset = {
   lng: number;
 };
 
-/** Common Ghana delivery zones with realistic GPS coordinates for instant proximity dispatch. */
 export const DELIVERY_ZONES: DeliveryZonePreset[] = [
-  { id: "upsa-madina", label: "UPSA / Madina Hostels", city: "Accra", lat: 5.6606, lng: -0.1656 },
+  { id: "upsa-madina", label: "UPSA / Madina", city: "Accra", lat: 5.6606, lng: -0.1656 },
   { id: "east-legon", label: "East Legon / Shiashie", city: "Accra", lat: 5.6358, lng: -0.1614 },
   { id: "legon-campus", label: "University of Ghana, Legon", city: "Accra", lat: 5.6506, lng: -0.1869 },
   { id: "airport-city", label: "Airport Residential / Dzorwulu", city: "Accra", lat: 5.6052, lng: -0.1717 },
@@ -134,7 +219,6 @@ export const DELIVERY_ZONES: DeliveryZonePreset[] = [
   { id: "takoradi", label: "Takoradi Market Circle", city: "Takoradi", lat: 4.8974, lng: -1.7554 },
 ];
 
-/** Default dummy warehouses so the multi-hub engine works before renting physical hubs. */
 export const DEFAULT_DUMMY_WAREHOUSES: Warehouse[] = [
   {
     id: "wh-acc-north",
@@ -148,7 +232,7 @@ export const DEFAULT_DUMMY_WAREHOUSES: Warehouse[] = [
     active: true,
     capacity: 250,
     activePackages: 38,
-    managerName: "Kwame Mensah (Ops Lead)",
+    managerName: "Kwame Mensah",
     phone: "+233240100101",
     isDummy: true,
     createdAt: 1730000000000,
@@ -165,7 +249,7 @@ export const DEFAULT_DUMMY_WAREHOUSES: Warehouse[] = [
     active: true,
     capacity: 400,
     activePackages: 112,
-    managerName: "Ama Boateng (Hub Manager)",
+    managerName: "Ama Boateng",
     phone: "+233240100202",
     isDummy: true,
     createdAt: 1730000001000,
@@ -182,7 +266,7 @@ export const DEFAULT_DUMMY_WAREHOUSES: Warehouse[] = [
     active: true,
     capacity: 500,
     activePackages: 94,
-    managerName: "Kojo Asare (Dispatch Chief)",
+    managerName: "Kojo Asare",
     phone: "+233240100303",
     isDummy: true,
     createdAt: 1730000002000,
@@ -199,14 +283,14 @@ export const DEFAULT_DUMMY_WAREHOUSES: Warehouse[] = [
     active: true,
     capacity: 300,
     activePackages: 51,
-    managerName: "Yaw Owusu (Regional Lead)",
+    managerName: "Yaw Owusu",
     phone: "+233240100404",
     isDummy: true,
     createdAt: 1730000003000,
   },
 ];
 
-/** Haversine great-circle distance in kilometers between two GPS points. */
+/** Haversine great-circle distance in kilometers. */
 export function haversineKm(a: Coordinates, b: Coordinates): number {
   const R = 6371;
   const dLat = ((b.lat - a.lat) * Math.PI) / 180;
@@ -221,7 +305,6 @@ export function haversineKm(a: Coordinates, b: Coordinates): number {
   return Math.round(R * c * 10) / 10;
 }
 
-/** Resolve GPS coordinates from a selected delivery zone or fuzzy city/address match. */
 export function resolveDestination(input: {
   zoneId?: string | undefined;
   address: string;
@@ -246,11 +329,7 @@ export function resolveDestination(input: {
   };
 }
 
-/**
- * Nearest-Warehouse Proximity Dispatch:
- * Picks the closest ACTIVE warehouse that has spare capacity (`activePackages < capacity`).
- * Falls back to closest active warehouse if all are full.
- */
+/** Picks closest ACTIVE warehouse with spare capacity (`activePackages < capacity`). */
 export function assignNearestWarehouse(
   dest: Coordinates,
   warehouses: Warehouse[],
@@ -258,12 +337,11 @@ export function assignNearestWarehouse(
   const active = warehouses.filter((w) => w.active);
   if (active.length === 0) return null;
 
-  const withCapacity = active.filter((w) => w.activePackages < w.capacity);
-  const candidates = withCapacity.length > 0 ? withCapacity : active;
+  const withCap = active.filter((w) => w.activePackages < w.capacity);
+  const candidates = withCap.length > 0 ? withCap : active;
 
   let best = candidates[0]!;
   let bestDist = haversineKm(dest, best);
-
   for (let i = 1; i < candidates.length; i++) {
     const w = candidates[i]!;
     const dist = haversineKm(dest, w);
@@ -272,62 +350,219 @@ export function assignNearestWarehouse(
       bestDist = dist;
     }
   }
-
   return { warehouse: best, distanceKm: bestDist };
 }
 
-/**
- * Finds the best return warehouse when an in-transit package triggers Return-to-Origin (RTO).
- * Prefers the closest active hub to the driver/active destination (or the originating hub if still closest/active).
- */
+/** Finds closest active return hub for an in-transit RTO cancellation. */
 export function selectRtoReturnHub(
   currentPos: Coordinates,
-  originWarehouseId: string | undefined,
+  originWarehouseId: string,
   warehouses: Warehouse[],
 ): { warehouse: Warehouse; distanceKm: number } | null {
   const nearest = assignNearestWarehouse(currentPos, warehouses);
   if (nearest) return nearest;
   const origin = warehouses.find((w) => w.id === originWarehouseId);
-  if (origin) return { warehouse: origin, distanceKm: haversineKm(currentPos, origin) };
-  return null;
+  return origin ? { warehouse: origin, distanceKm: haversineKm(currentPos, origin) } : null;
 }
 
-/** Normalize legacy demo stages ("packed", "picked_up") into the unified logistics state machine. */
-export function normalizeStatus(raw: string | undefined): ShipmentStatus {
-  if (!raw) return "placed";
-  if (raw === "packed") return "at_warehouse";
-  if (raw === "picked_up") return "in_transit";
-  if (raw in SHIPMENT_STATUS_LABEL) return raw as ShipmentStatus;
-  return "placed";
-}
-
-/** Strict state-machine rules for cancellations and reroutes. */
 export function canInstantCancel(status: ShipmentStatus): boolean {
-  return status === "placed" || status === "at_warehouse";
+  return status === "CREATED" || status === "AT_WAREHOUSE";
 }
 
 export function requiresRtoCancel(status: ShipmentStatus): boolean {
-  return status === "in_transit" || status === "out_for_delivery" || status === "rerouted";
+  return status === "IN_TRANSIT" || status === "OUT_FOR_DELIVERY" || status === "REROUTED";
 }
 
 export function canRequestReroute(status: ShipmentStatus): boolean {
   return (
-    status === "placed" ||
-    status === "at_warehouse" ||
-    status === "in_transit" ||
-    status === "out_for_delivery" ||
-    status === "rerouted"
+    status === "CREATED" ||
+    status === "AT_WAREHOUSE" ||
+    status === "IN_TRANSIT" ||
+    status === "OUT_FOR_DELIVERY" ||
+    status === "REROUTED"
   );
 }
 
 export function isTerminalStatus(status: ShipmentStatus): boolean {
-  return status === "delivered" || status === "cancelled" || status === "returned_to_origin";
+  return status === "DELIVERED" || status === "CANCELLED" || status === "RETURNED_TO_ORIGIN";
 }
 
-export function createCustodyEvent(input: Omit<ShipmentEvent, "id" | "timestamp"> & { timestamp?: number }): ShipmentEvent {
+export function generateTrackingId(): string {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let suffix = "";
+  for (let i = 0; i < 6; i++) suffix += chars[Math.floor(Math.random() * chars.length)];
+  return `CR-${suffix}`;
+}
+
+export function createCustodyEvent(
+  input: Omit<ShipmentEvent, "id" | "timestamp"> & { timestamp?: number },
+): ShipmentEvent {
   return {
     id: `evt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
     timestamp: input.timestamp ?? Date.now(),
     ...input,
   };
+}
+
+/** Creates 3 realistic demo shipments across hubs so Ops, Driver & Tracking are immediately testable. */
+export function createSampleShipments(warehouses: Warehouse[]): Shipment[] {
+  const now = Date.now();
+  const hNorth = warehouses.find((w) => w.id === "wh-acc-north") ?? warehouses[0]!;
+  const hCentral = warehouses.find((w) => w.id === "wh-acc-central") ?? warehouses[0]!;
+  const hEast = warehouses.find((w) => w.id === "wh-tema-east") ?? warehouses[0]!;
+
+  const d1 = resolveDestination({ zoneId: "upsa-madina", address: "UPSA Hostel Block B, Rm 204", city: "Accra" });
+  const d2 = resolveDestination({ zoneId: "osu-central", address: "Oxford Street, Plot 14", city: "Accra" });
+  const d3 = resolveDestination({ zoneId: "tema-c1", address: "Community 1, Meridian Rd", city: "Tema" });
+
+  return [
+    {
+      trackingId: "CR-842KLP",
+      status: "IN_TRANSIT",
+      priority: "express",
+      sender: { name: "Kofi Mensah", phone: "+233244112233", pickupAddress: "Madina Market Annex" },
+      receiver: { name: "Abena Osei", phone: "+233551234567" },
+      packageInfo: { description: "Laptop & Studio Audio Interface", weightKg: 3.4, category: "Electronics" },
+      originWarehouseId: hNorth.id,
+      originWarehouseCode: hNorth.code,
+      originWarehouseName: hNorth.name,
+      dispatchDistanceKm: haversineKm(d1, hNorth),
+      originalDestination: d1,
+      activeDestination: d1,
+      driverId: "DRV-01",
+      driverName: "Emmanuel Tetteh",
+      createdAt: now - 45 * 60_000,
+      updatedAt: now - 12 * 60_000,
+      events: [
+        createCustodyEvent({
+          trackingId: "CR-842KLP",
+          status: "CREATED",
+          warehouseId: hNorth.id,
+          warehouseName: hNorth.name,
+          lat: hNorth.lat,
+          lng: hNorth.lng,
+          actor: "system",
+          timestamp: now - 45 * 60_000,
+          notes: `Shipment created. Auto-assigned nearest hub: ${hNorth.name} (${haversineKm(d1, hNorth)} km).`,
+        }),
+        createCustodyEvent({
+          trackingId: "CR-842KLP",
+          status: "AT_WAREHOUSE",
+          warehouseId: hNorth.id,
+          warehouseName: hNorth.name,
+          lat: hNorth.lat,
+          lng: hNorth.lng,
+          actor: "warehouse",
+          timestamp: now - 28 * 60_000,
+          notes: `Checked into ${hNorth.code} outbound bay.`,
+        }),
+        createCustodyEvent({
+          trackingId: "CR-842KLP",
+          status: "IN_TRANSIT",
+          warehouseId: hNorth.id,
+          warehouseName: hNorth.name,
+          driverId: "DRV-01",
+          driverName: "Emmanuel Tetteh",
+          lat: hNorth.lat,
+          lng: hNorth.lng,
+          actor: "driver",
+          timestamp: now - 12 * 60_000,
+          notes: "Driver DRV-01 scanned pickup and took custody for Express dispatch.",
+        }),
+      ],
+    },
+    {
+      trackingId: "CR-519MQR",
+      status: "AT_WAREHOUSE",
+      priority: "standard",
+      sender: { name: "Nana Yaw Supplies", phone: "+233208991122", pickupAddress: "Spintex Warehouse Rd" },
+      receiver: { name: "Daniel Quaye", phone: "+233249876543" },
+      packageInfo: { description: "Bulk Hostel Grocery Pack (25kg Rice + Oil)", weightKg: 28, category: "Groceries" },
+      originWarehouseId: hEast.id,
+      originWarehouseCode: hEast.code,
+      originWarehouseName: hEast.name,
+      dispatchDistanceKm: haversineKm(d3, hEast),
+      originalDestination: d3,
+      activeDestination: d3,
+      createdAt: now - 90 * 60_000,
+      updatedAt: now - 40 * 60_000,
+      events: [
+        createCustodyEvent({
+          trackingId: "CR-519MQR",
+          status: "CREATED",
+          warehouseId: hEast.id,
+          warehouseName: hEast.name,
+          lat: hEast.lat,
+          lng: hEast.lng,
+          actor: "system",
+          timestamp: now - 90 * 60_000,
+          notes: `Auto-assigned to ${hEast.name} (${haversineKm(d3, hEast)} km from Tema C1).`,
+        }),
+        createCustodyEvent({
+          trackingId: "CR-519MQR",
+          status: "AT_WAREHOUSE",
+          warehouseId: hEast.id,
+          warehouseName: hEast.name,
+          lat: hEast.lat,
+          lng: hEast.lng,
+          actor: "warehouse",
+          timestamp: now - 40 * 60_000,
+          notes: "Sorted and staged on Rack E-04 awaiting driver assignment.",
+        }),
+      ],
+    },
+    {
+      trackingId: "CR-207VXN",
+      status: "DELIVERED",
+      priority: "express",
+      sender: { name: "Luchk Studio", phone: "+233540009911", pickupAddress: "Airport City" },
+      receiver: { name: "Grace Adjei", phone: "+233277112244" },
+      packageInfo: { description: "Signed Contract Documents & Hard Drive", weightKg: 0.8, category: "Documents" },
+      originWarehouseId: hCentral.id,
+      originWarehouseCode: hCentral.code,
+      originWarehouseName: hCentral.name,
+      dispatchDistanceKm: haversineKm(d2, hCentral),
+      originalDestination: d2,
+      activeDestination: d2,
+      driverId: "DRV-03",
+      driverName: "Samuel Boateng",
+      createdAt: now - 210 * 60_000,
+      updatedAt: now - 65 * 60_000,
+      events: [
+        createCustodyEvent({
+          trackingId: "CR-207VXN",
+          status: "CREATED",
+          warehouseId: hCentral.id,
+          warehouseName: hCentral.name,
+          actor: "system",
+          timestamp: now - 210 * 60_000,
+          notes: `Auto-assigned to ${hCentral.name} (${haversineKm(d2, hCentral)} km).`,
+        }),
+        createCustodyEvent({
+          trackingId: "CR-207VXN",
+          status: "OUT_FOR_DELIVERY",
+          warehouseId: hCentral.id,
+          warehouseName: hCentral.name,
+          driverId: "DRV-03",
+          driverName: "Samuel Boateng",
+          actor: "driver",
+          timestamp: now - 110 * 60_000,
+          notes: "Driver DRV-03 departed hub for Oxford Street.",
+        }),
+        createCustodyEvent({
+          trackingId: "CR-207VXN",
+          status: "DELIVERED",
+          warehouseId: hCentral.id,
+          warehouseName: hCentral.name,
+          driverId: "DRV-03",
+          driverName: "Samuel Boateng",
+          lat: d2.lat,
+          lng: d2.lng,
+          actor: "driver",
+          timestamp: now - 65 * 60_000,
+          notes: "Delivered to recipient Grace Adjei. Chain of custody closed.",
+        }),
+      ],
+    },
+  ];
 }

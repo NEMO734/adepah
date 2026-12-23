@@ -213,7 +213,7 @@ export function createR2PresignedGetUrl(key: string, expiresInSeconds = 900): st
  * Automatically tries Cloudflare Worker -> Direct R2 S3 -> Local Data URL fallback.
  */
 export async function uploadMediaToR2(input: {
-  folder: "products" | "pod" | "packs";
+  folder: "packages" | "pod";
   fileName: string;
   contentType: string;
   base64Data: string;
