@@ -1,0 +1,97 @@
+rules_version = '2';
+
+// =============================================================================
+// ADEPAH — Firebase Firestore Security Rules
+// Deploy in Firebase Console -> Firestore Database -> Rules
+// Shared by both the Web App (Customer + Ops) and future Mobile App (Flutter/RN)
+// =============================================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function hasRole(role) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && (role in userDoc().roles);
+    }
+
+    function isAdmin() {
+      return hasRole('admin');
+    }
+
+    function isDriverOrAdmin() {
+      return hasRole('driver') || hasRole('admin');
+    }
+
+    // Users & Roles
+    match /users/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if isSignedIn() && request.auth.uid == uid;
+      allow update: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+    }
+
+    // Warehouses / Hubs (Public read for nearest-hub calculation, Admin write)
+    match /warehouses/{warehouseId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Orders / Shipments & Append-Only Chain-of-Custody Events
+    match /orders/{orderId} {
+      allow read: if isSignedIn()
+        && (resource.data.userId == request.auth.uid || isDriverOrAdmin());
+      allow create: if isSignedIn();
+      allow update: if isSignedIn()
+        && (resource.data.userId == request.auth.uid || isDriverOrAdmin());
+
+      // Chain-of-custody audit trail is strictly append-only (never edit/delete history!)
+      match /shipmentEvents/{eventId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn();
+        allow update, delete: if false;
+      }
+    }
+
+    // User Carts & Recommendation Scores
+    match /carts/{uid} {
+      allow read, write: if isSignedIn() && request.auth.uid == uid;
+    }
+    match /categoryScores/{uid} {
+      allow read, write: if isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Marketplace Shops, Seller Listings, Creator Tiers
+    match /shops/{ownerId} {
+      allow read: if true;
+      allow create, update: if isSignedIn() && (request.auth.uid == ownerId || isAdmin());
+    }
+    match /sellerProducts/{productId} {
+      allow read: if true;
+      allow create: if isSignedIn() && request.resource.data.owner_id == request.auth.uid;
+      allow update, delete: if isSignedIn() && (resource.data.owner_id == request.auth.uid || isAdmin());
+    }
+    match /creatorTiers/{tierId} {
+      allow read: if true;
+      allow create: if isSignedIn() && request.resource.data.owner_id == request.auth.uid;
+      allow update, delete: if isSignedIn() && (resource.data.owner_id == request.auth.uid || isAdmin());
+    }
+
+    // Platform Commission Fees & Disputes
+    match /feeSettings/{category} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /disputes/{disputeId} {
+      allow create: if isSignedIn();
+      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow update: if isAdmin();
+    }
+  }
+}

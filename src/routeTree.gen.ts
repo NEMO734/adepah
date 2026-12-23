@@ -19,9 +19,17 @@ import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SellerDashboardRouteImport } from './routes/seller-dashboard'
 import { Route as CCategoryRouteImport } from './routes/c.$category'
+import { Route as CreatorIdRouteImport } from './routes/creator.$id'
 import { Route as InfoSlugRouteImport } from './routes/info.$slug'
 import { Route as OrderIdRouteImport } from './routes/order.$id'
 import { Route as ProductIdRouteImport } from './routes/product.$id'
+import { Route as ApiDigitalDownloadRouteImport } from './routes/api/digital/download'
+import { Route as ApiMediaUploadRouteImport } from './routes/api/media/upload'
+import { Route as ApiPaymentsMomoInitRouteImport } from './routes/api/payments/momo-init'
+import { Route as ApiPaymentsPaystackWebhookRouteImport } from './routes/api/payments/paystack-webhook'
+import { Route as ApiPaymentsVerifyRouteImport } from './routes/api/payments/verify'
+import { Route as ApiSellerSendOtpRouteImport } from './routes/api/seller/send-otp'
+import { Route as ApiSellerVerifyOtpRouteImport } from './routes/api/seller/verify-otp'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -73,6 +81,11 @@ const CCategoryRoute = CCategoryRouteImport.update({
   path: '/c/$category',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CreatorIdRoute = CreatorIdRouteImport.update({
+  id: '/creator/$id',
+  path: '/creator/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InfoSlugRoute = InfoSlugRouteImport.update({
   id: '/info/$slug',
   path: '/info/$slug',
@@ -88,6 +101,42 @@ const ProductIdRoute = ProductIdRouteImport.update({
   path: '/product/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiDigitalDownloadRoute = ApiDigitalDownloadRouteImport.update({
+  id: '/api/digital/download',
+  path: '/api/digital/download',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMediaUploadRoute = ApiMediaUploadRouteImport.update({
+  id: '/api/media/upload',
+  path: '/api/media/upload',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPaymentsMomoInitRoute = ApiPaymentsMomoInitRouteImport.update({
+  id: '/api/payments/momo-init',
+  path: '/api/payments/momo-init',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPaymentsPaystackWebhookRoute =
+  ApiPaymentsPaystackWebhookRouteImport.update({
+    id: '/api/payments/paystack-webhook',
+    path: '/api/payments/paystack-webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPaymentsVerifyRoute = ApiPaymentsVerifyRouteImport.update({
+  id: '/api/payments/verify',
+  path: '/api/payments/verify',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSellerSendOtpRoute = ApiSellerSendOtpRouteImport.update({
+  id: '/api/seller/send-otp',
+  path: '/api/seller/send-otp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSellerVerifyOtpRoute = ApiSellerVerifyOtpRouteImport.update({
+  id: '/api/seller/verify-otp',
+  path: '/api/seller/verify-otp',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -100,9 +149,17 @@ export interface FileRoutesByFullPath {
   '/search': typeof SearchRoute
   '/seller-dashboard': typeof SellerDashboardRoute
   '/c/$category': typeof CCategoryRoute
+  '/creator/$id': typeof CreatorIdRoute
   '/info/$slug': typeof InfoSlugRoute
   '/order/$id': typeof OrderIdRoute
   '/product/$id': typeof ProductIdRoute
+  '/api/digital/download': typeof ApiDigitalDownloadRoute
+  '/api/media/upload': typeof ApiMediaUploadRoute
+  '/api/payments/momo-init': typeof ApiPaymentsMomoInitRoute
+  '/api/payments/paystack-webhook': typeof ApiPaymentsPaystackWebhookRoute
+  '/api/payments/verify': typeof ApiPaymentsVerifyRoute
+  '/api/seller/send-otp': typeof ApiSellerSendOtpRoute
+  '/api/seller/verify-otp': typeof ApiSellerVerifyOtpRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -115,9 +172,17 @@ export interface FileRoutesByTo {
   '/search': typeof SearchRoute
   '/seller-dashboard': typeof SellerDashboardRoute
   '/c/$category': typeof CCategoryRoute
+  '/creator/$id': typeof CreatorIdRoute
   '/info/$slug': typeof InfoSlugRoute
   '/order/$id': typeof OrderIdRoute
   '/product/$id': typeof ProductIdRoute
+  '/api/digital/download': typeof ApiDigitalDownloadRoute
+  '/api/media/upload': typeof ApiMediaUploadRoute
+  '/api/payments/momo-init': typeof ApiPaymentsMomoInitRoute
+  '/api/payments/paystack-webhook': typeof ApiPaymentsPaystackWebhookRoute
+  '/api/payments/verify': typeof ApiPaymentsVerifyRoute
+  '/api/seller/send-otp': typeof ApiSellerSendOtpRoute
+  '/api/seller/verify-otp': typeof ApiSellerVerifyOtpRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -131,9 +196,17 @@ export interface FileRoutesById {
   '/search': typeof SearchRoute
   '/seller-dashboard': typeof SellerDashboardRoute
   '/c/$category': typeof CCategoryRoute
+  '/creator/$id': typeof CreatorIdRoute
   '/info/$slug': typeof InfoSlugRoute
   '/order/$id': typeof OrderIdRoute
   '/product/$id': typeof ProductIdRoute
+  '/api/digital/download': typeof ApiDigitalDownloadRoute
+  '/api/media/upload': typeof ApiMediaUploadRoute
+  '/api/payments/momo-init': typeof ApiPaymentsMomoInitRoute
+  '/api/payments/paystack-webhook': typeof ApiPaymentsPaystackWebhookRoute
+  '/api/payments/verify': typeof ApiPaymentsVerifyRoute
+  '/api/seller/send-otp': typeof ApiSellerSendOtpRoute
+  '/api/seller/verify-otp': typeof ApiSellerVerifyOtpRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -148,9 +221,17 @@ export interface FileRouteTypes {
     | '/search'
     | '/seller-dashboard'
     | '/c/$category'
+    | '/creator/$id'
     | '/info/$slug'
     | '/order/$id'
     | '/product/$id'
+    | '/api/digital/download'
+    | '/api/media/upload'
+    | '/api/payments/momo-init'
+    | '/api/payments/paystack-webhook'
+    | '/api/payments/verify'
+    | '/api/seller/send-otp'
+    | '/api/seller/verify-otp'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -163,9 +244,17 @@ export interface FileRouteTypes {
     | '/search'
     | '/seller-dashboard'
     | '/c/$category'
+    | '/creator/$id'
     | '/info/$slug'
     | '/order/$id'
     | '/product/$id'
+    | '/api/digital/download'
+    | '/api/media/upload'
+    | '/api/payments/momo-init'
+    | '/api/payments/paystack-webhook'
+    | '/api/payments/verify'
+    | '/api/seller/send-otp'
+    | '/api/seller/verify-otp'
   id:
     | '__root__'
     | '/'
@@ -178,9 +267,17 @@ export interface FileRouteTypes {
     | '/search'
     | '/seller-dashboard'
     | '/c/$category'
+    | '/creator/$id'
     | '/info/$slug'
     | '/order/$id'
     | '/product/$id'
+    | '/api/digital/download'
+    | '/api/media/upload'
+    | '/api/payments/momo-init'
+    | '/api/payments/paystack-webhook'
+    | '/api/payments/verify'
+    | '/api/seller/send-otp'
+    | '/api/seller/verify-otp'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -194,9 +291,17 @@ export interface RootRouteChildren {
   SearchRoute: typeof SearchRoute
   SellerDashboardRoute: typeof SellerDashboardRoute
   CCategoryRoute: typeof CCategoryRoute
+  CreatorIdRoute: typeof CreatorIdRoute
   InfoSlugRoute: typeof InfoSlugRoute
   OrderIdRoute: typeof OrderIdRoute
   ProductIdRoute: typeof ProductIdRoute
+  ApiDigitalDownloadRoute: typeof ApiDigitalDownloadRoute
+  ApiMediaUploadRoute: typeof ApiMediaUploadRoute
+  ApiPaymentsMomoInitRoute: typeof ApiPaymentsMomoInitRoute
+  ApiPaymentsPaystackWebhookRoute: typeof ApiPaymentsPaystackWebhookRoute
+  ApiPaymentsVerifyRoute: typeof ApiPaymentsVerifyRoute
+  ApiSellerSendOtpRoute: typeof ApiSellerSendOtpRoute
+  ApiSellerVerifyOtpRoute: typeof ApiSellerVerifyOtpRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -271,6 +376,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CCategoryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/creator/$id': {
+      id: '/creator/$id'
+      path: '/creator/$id'
+      fullPath: '/creator/$id'
+      preLoaderRoute: typeof CreatorIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/info/$slug': {
       id: '/info/$slug'
       path: '/info/$slug'
@@ -292,6 +404,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProductIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/digital/download': {
+      id: '/api/digital/download'
+      path: '/api/digital/download'
+      fullPath: '/api/digital/download'
+      preLoaderRoute: typeof ApiDigitalDownloadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/media/upload': {
+      id: '/api/media/upload'
+      path: '/api/media/upload'
+      fullPath: '/api/media/upload'
+      preLoaderRoute: typeof ApiMediaUploadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/payments/momo-init': {
+      id: '/api/payments/momo-init'
+      path: '/api/payments/momo-init'
+      fullPath: '/api/payments/momo-init'
+      preLoaderRoute: typeof ApiPaymentsMomoInitRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/payments/paystack-webhook': {
+      id: '/api/payments/paystack-webhook'
+      path: '/api/payments/paystack-webhook'
+      fullPath: '/api/payments/paystack-webhook'
+      preLoaderRoute: typeof ApiPaymentsPaystackWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/payments/verify': {
+      id: '/api/payments/verify'
+      path: '/api/payments/verify'
+      fullPath: '/api/payments/verify'
+      preLoaderRoute: typeof ApiPaymentsVerifyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/seller/send-otp': {
+      id: '/api/seller/send-otp'
+      path: '/api/seller/send-otp'
+      fullPath: '/api/seller/send-otp'
+      preLoaderRoute: typeof ApiSellerSendOtpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/seller/verify-otp': {
+      id: '/api/seller/verify-otp'
+      path: '/api/seller/verify-otp'
+      fullPath: '/api/seller/verify-otp'
+      preLoaderRoute: typeof ApiSellerVerifyOtpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -306,9 +467,17 @@ const rootRouteChildren: RootRouteChildren = {
   SearchRoute: SearchRoute,
   SellerDashboardRoute: SellerDashboardRoute,
   CCategoryRoute: CCategoryRoute,
+  CreatorIdRoute: CreatorIdRoute,
   InfoSlugRoute: InfoSlugRoute,
   OrderIdRoute: OrderIdRoute,
   ProductIdRoute: ProductIdRoute,
+  ApiDigitalDownloadRoute: ApiDigitalDownloadRoute,
+  ApiMediaUploadRoute: ApiMediaUploadRoute,
+  ApiPaymentsMomoInitRoute: ApiPaymentsMomoInitRoute,
+  ApiPaymentsPaystackWebhookRoute: ApiPaymentsPaystackWebhookRoute,
+  ApiPaymentsVerifyRoute: ApiPaymentsVerifyRoute,
+  ApiSellerSendOtpRoute: ApiSellerSendOtpRoute,
+  ApiSellerVerifyOtpRoute: ApiSellerVerifyOtpRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

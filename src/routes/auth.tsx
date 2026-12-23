@@ -4,8 +4,7 @@ import { useState } from "react";
 import { StoreHeader } from "@/components/StoreHeader";
 import { RansomText } from "@/components/p5/RansomText";
 import { P5Star } from "@/components/p5/P5StarBurst";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/lib/auth";
+import { useAuth, type Role } from "@/lib/auth";
 import { playStamp } from "@/lib/p5-sfx";
 
 export const Route = createFileRoute("/auth")({
@@ -23,13 +22,13 @@ export const Route = createFileRoute("/auth")({
 });
 
 function AuthPage() {
-  const { user, roles, signOut } = useAuth();
+  const { user, roles, isDemoMode, signIn, signUp, signOut } = useAuth();
   const navigate = useNavigate();
   const [mode, setMode] = useState<"in" | "up">("in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
-  const [role, setRole] = useState<"shopper" | "seller">("shopper");
+  const [role, setRole] = useState<Role>("shopper");
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -38,21 +37,21 @@ function AuthPage() {
     setBusy(true);
     setMsg(null);
     if (mode === "in") {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const res = await signIn(email, password);
       setBusy(false);
-      if (error) return setMsg(error.message);
+      if (res.error) return setMsg(res.error);
       playStamp();
       navigate({ to: "/" });
     } else {
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { emailRedirectTo: window.location.origin, data: { display_name: name, role } },
-      });
+      const res = await signUp({ email, password, displayName: name, role });
       setBusy(false);
-      if (error) return setMsg(error.message);
+      if (res.error) return setMsg(res.error);
       playStamp();
-      setMsg("Check your email to confirm your account, then sign in.");
+      if (isDemoMode) {
+        navigate({ to: "/" });
+      } else {
+        setMsg(res.message || "Check your email to confirm your account, then sign in.");
+      }
     }
   };
 
@@ -134,29 +133,29 @@ function AuthPage() {
             {mode === "up" && (
               <fieldset className="border-2 border-white/30 bg-[#09080a] p-3 text-sm">
                 <legend className="px-2 font-display text-xs uppercase tracking-wider text-[#ffe600]">
-                  I want to
+                  Select Your Role
                 </legend>
-                <div className="mt-1 flex gap-6 font-display uppercase tracking-wider">
-                  <label className="flex cursor-pointer items-center gap-2">
-                    <input
-                      type="radio"
-                      checked={role === "shopper"}
-                      onChange={() => setRole("shopper")}
-                      className="accent-[#e60012]"
-                    />
-                    Shop
-                  </label>
-                  <label className="flex cursor-pointer items-center gap-2">
-                    <input
-                      type="radio"
-                      checked={role === "seller"}
-                      onChange={() => setRole("seller")}
-                      className="accent-[#e60012]"
-                    />
-                    Sell
-                  </label>
+                <div className="mt-1 flex flex-wrap gap-4 font-display uppercase tracking-wider">
+                  {(["shopper", "seller", "driver", "admin"] as Role[]).map((r) => (
+                    <label key={r} className="flex cursor-pointer items-center gap-2">
+                      <input
+                        type="radio"
+                        checked={role === r}
+                        onChange={() => setRole(r)}
+                        className="accent-[#e60012]"
+                      />
+                      {r}
+                    </label>
+                  ))}
                 </div>
               </fieldset>
+            )}
+
+            {isDemoMode && (
+              <p className="border-l-4 border-[#e60012] bg-[#141115] p-2.5 text-[11px] text-white/75">
+                <strong className="text-[#ffe600]">Firebase Local Demo Mode:</strong> Add your{" "}
+                <code>VITE_FIREBASE_*</code> keys in <code>.env</code> anytime to switch to live Firebase Auth &amp; Firestore. Any email/password works right now!
+              </p>
             )}
 
             {msg && (

@@ -1,19 +1,7 @@
-import { supabase } from "@/integrations/supabase/client";
+import { listSellerProducts, type SellerProductRecord } from "@/integrations/firebase/db";
 import { products, type CategorySlug, type Product } from "@/data/catalog";
 
-export type SellerRow = {
-  id: string;
-  owner_id: string;
-  shop_name: string;
-  title: string;
-  category: string;
-  price: number;
-  stock: number;
-  regions: string[];
-  image: string;
-  created_at: string;
-  sponsored?: boolean;
-};
+export type SellerRow = SellerProductRecord;
 
 const FALLBACK_IMG =
   "data:image/svg+xml;utf8," +
@@ -22,20 +10,34 @@ const FALLBACK_IMG =
   );
 
 export function rowToProduct(r: SellerRow): Product {
+  const isDigital = Boolean(r.is_digital || r.category === "digital-packs");
   return {
     id: r.id,
     name: r.title,
     brand: r.shop_name,
     shop: r.shop_name,
+    ownerId: r.owner_id,
     category: r.category as CategorySlug,
     price: Number(r.price),
     rating: 0,
     reviews: 0,
     images: [r.image || FALLBACK_IMG],
-    bullets: [...(r.sponsored ? ["Sponsored listing"] : []), `Sold and shipped by ${r.shop_name}`],
-    description: `${r.title} — listed by ${r.shop_name} on the marketplace.`,
-    stock: r.stock,
-    prime: false,
+    bullets: [
+      ...(isDigital ? ["⚡ Instant digital pack — unlocks immediately after payment confirmation"] : []),
+      ...(r.file_format ? [`Format: ${r.file_format}`] : []),
+      ...(r.file_size_label ? [`Download size: ${r.file_size_label}`] : []),
+      ...(r.sponsored ? ["Sponsored listing"] : []),
+      isDigital ? `Created by ${r.shop_name}` : `Sold and shipped by ${r.shop_name}`,
+    ],
+    description: isDigital
+      ? `${r.title} — digital editing pack by ${r.shop_name}. Download link unlocks automatically after Mobile Money confirmation.`
+      : `${r.title} — listed by ${r.shop_name} on Adepah.`,
+    stock: isDigital ? 9999 : r.stock,
+    prime: isDigital,
+    isDigital,
+    fileFormat: r.file_format || undefined,
+    fileSizeLabel: r.file_size_label || undefined,
+    tierId: r.tier_id ?? null,
     ...(r.regions?.length ? { regions: r.regions } : {}),
   };
 }
@@ -43,7 +45,9 @@ export function rowToProduct(r: SellerRow): Product {
 /** Replace seller listings in the shared catalogue array. */
 export function mergeSellerProducts(rows: SellerRow[]) {
   for (let i = products.length - 1; i >= 0; i--) if (products[i]?.shop) products.splice(i, 1);
-  for (const r of [...rows].sort((a, b) => Number(!!b.sponsored) - Number(!!a.sponsored))) products.push(rowToProduct(r));
+  for (const r of [...rows].sort((a, b) => Number(!!b.sponsored) - Number(!!a.sponsored))) {
+    products.push(rowToProduct(r));
+  }
 }
 
 export function upsertLocal(row: SellerRow) {
@@ -54,12 +58,8 @@ export function upsertLocal(row: SellerRow) {
 
 export async function loadSellerProducts() {
   try {
-    const { data, error } = await supabase
-      .from("seller_products")
-      .select("*")
-      .order("created_at", { ascending: true })
-      .limit(500);
-    if (!error && data) mergeSellerProducts(data as unknown as SellerRow[]);
+    const rows = await listSellerProducts();
+    if (rows.length > 0) mergeSellerProducts(rows);
   } catch {
     /* catalogue still works with built-in products */
   }

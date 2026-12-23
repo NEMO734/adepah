@@ -1,16 +1,14 @@
 import { useEffect, useState } from "react";
 
-import { supabase } from "@/integrations/supabase/client";
+import { loadFeeSettings } from "@/integrations/firebase/db";
 
 export type FeeMap = Record<string, number>; // category -> percent; "default" fallback
 
 export const DEFAULT_FEE = 15;
 
 export async function fetchFees(): Promise<FeeMap> {
-  const { data } = await supabase.from("fee_settings").select("category, percent");
-  const map: FeeMap = { default: DEFAULT_FEE };
-  for (const r of data ?? []) map[r.category] = Number(r.percent);
-  return map;
+  const map = await loadFeeSettings();
+  return { default: DEFAULT_FEE, ...map };
 }
 
 /** Fee as a fraction (0.15) for a category. */

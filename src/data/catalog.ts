@@ -31,11 +31,22 @@ export type Product = {
   reviewList?: Review[];
   /** Seller shop name for marketplace listings. */
   shop?: string;
+  /** Seller owner user ID (for Patreon-style Creator Page link). */
+  ownerId?: string;
   /** Region codes a seller ships to (empty/undefined = default rules). */
   regions?: string[];
+  /** True for instant-delivery digital editing packs (unlocked only after payment is confirmed). */
+  isDigital?: boolean | undefined;
+  /** Format / software compatibility metadata (e.g. "After Effects .ffx / .aep + WAV SFX"). */
+  fileFormat?: string | undefined;
+  /** Human-readable pack size (e.g. "185 MB"). */
+  fileSizeLabel?: string | undefined;
+  /** Optional Patreon-style membership tier ID that includes this pack. */
+  tierId?: string | null | undefined;
 };
 
 export type CategorySlug =
+  | "digital-packs"
   | "electronics"
   | "monitors"
   | "home"
@@ -45,6 +56,12 @@ export type CategorySlug =
   | "toys";
 
 export const categories: { slug: CategorySlug; title: string; blurb: string; img: string }[] = [
+  {
+    slug: "digital-packs",
+    title: "Digital Editing Packs",
+    blurb: "AE presets, LUTs, SFX, FL Studio kits & project files (instant unlock)",
+    img: catElectronics,
+  },
   {
     slug: "electronics",
     title: "Electronics & tech",
@@ -68,6 +85,31 @@ export const categoryTitle = (slug: string) =>
   categories.find((c) => c.slug === slug)?.title ?? "All products";
 
 export const products: Product[] = [
+  {
+    id: "phantom-vfx-editing-pack",
+    name: "Phantom VFX & Drift Phonk Editing Pack Vol. 1 — After Effects Presets, Twixtor, Shakes & 808 SFX",
+    brand: "Team Ator Studio",
+    shop: "Team Ator Studio",
+    category: "digital-packs",
+    price: 4.99,
+    was: 9.99,
+    rating: 4.9,
+    reviews: 128,
+    images: [catElectronics],
+    bullets: [
+      "⚡ Instant digital download unlocked immediately after Mobile Money confirmation",
+      "45+ After Effects (.ffx) shakes, zooms, Sapphire & RGU glow presets",
+      "120+ Drift Phonk risers, impacts, cowbells & transition WAV SFX",
+      "Commercial & YouTube/TikTok creator license included",
+    ],
+    description:
+      "Built for fast-paced edits: drop-in After Effects presets, color-grade LUTs, and punchy audio transitions delivered instantly once your MoMo payment is verified.",
+    stock: 9999,
+    prime: true,
+    isDigital: true,
+    fileFormat: "After Effects (.ffx / .aep) + WAV SFX (.zip)",
+    fileSizeLabel: "240 MB",
+  },
   {
     id: "lumen-27-qhd-monitor",
     name: 'Lumen Basics 27" QHD Computer Monitor, 100Hz IPS, HDMI & USB-C, Height Adjustable Stand',

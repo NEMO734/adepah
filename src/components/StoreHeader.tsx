@@ -13,7 +13,7 @@ import { P5Star } from "@/components/p5/P5StarBurst";
 
 export function StoreHeader() {
   const { cartCount, hydrated } = useStore();
-  const { user, roles } = useAuth();
+  const { user, roles, isDemoMode } = useAuth();
   const { t, lang, setLang, currency, setCurrency, region } = useLocale();
   const { muted, toggle } = useP5Audio();
   const navigate = useNavigate();
@@ -182,7 +182,7 @@ export function StoreHeader() {
               <span className="skew-x-6">Sell on Adepah</span>
             </Link>
 
-            {roles.includes("admin") && (
+            {(roles.includes("admin") || isDemoMode) && (
               <Link
                 to="/admin"
                 onMouseEnter={() => setHoveredCmd("admin")}
@@ -196,7 +196,7 @@ export function StoreHeader() {
                   />
                 )}
                 <ShieldCheck className="size-4 skew-x-6 text-[#ffe600]" />
-                <span className="hidden skew-x-6 sm:inline">Admin</span>
+                <span className="hidden skew-x-6 sm:inline">Ops / Hubs</span>
               </Link>
             )}
 

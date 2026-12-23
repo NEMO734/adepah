@@ -1,4 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import {
+  ChevronDown,
+  ChevronUp,
+  Database,
+  MapPin,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Trash2,
+  Warehouse as WarehouseIcon,
+} from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { StoreHeader } from "@/components/StoreHeader";
@@ -7,77 +18,102 @@ import { P5BurstBadge, P5Star } from "@/components/p5/P5StarBurst";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { categories, products } from "@/data/catalog";
-import { supabase } from "@/integrations/supabase/client";
+import {
+  checkAdminExists,
+  claimFirstAdmin,
+  countPendingDisputes,
+  deleteSellerProduct,
+  getBackendStatusLabel,
+  listSellerProducts,
+  listShops,
+  saveFeeSettings,
+  updateSellerProduct,
+  updateShopStatus,
+  type SellerProductRecord,
+  type ShopRecord,
+} from "@/integrations/firebase/db";
 import { useAuth } from "@/lib/auth";
 import { feeRate, fetchFees, type FeeMap } from "@/lib/fees";
 import { Money } from "@/lib/locale";
+import { DELIVERY_ZONES, type Warehouse } from "@/lib/logistics";
 import { loadSellerProducts } from "@/lib/sellerCatalog";
-import { playStamp } from "@/lib/p5-sfx";
+import { currentStage, stageLabel, useStore } from "@/lib/store";
+import { playCancel, playStamp } from "@/lib/p5-sfx";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
     meta: [
-      { title: "Master Admin Console — Adepah" },
-      { name: "description", content: "Marketplace KPIs, seller moderation, catalogue and sponsored ads, and commission settings." },
-      { property: "og:title", content: "Master Admin Console — Adepah" },
-      { property: "og:description", content: "Run the marketplace: approve sellers, manage listings and set fees." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      { title: "Operations & Warehouse Console — Adepah" },
+      { name: "description", content: "Manage warehouses & dummy hubs, dispatch records, chain-of-custody logs, sellers, and platform fees." },
     ],
   }),
   component: AdminPage,
 });
 
-type ShopRow = { owner_id: string; name: string; description: string; status: string; created_at: string };
-type Listing = { id: string; owner_id: string; shop_name: string; title: string; category: string; price: number; stock: number; sponsored: boolean };
-type OrderItem = { productId: string; qty: number; price: number };
-
 function AdminPage() {
-  const { user, roles, ready } = useAuth();
-  const isAdmin = roles.includes("admin");
+  const { user, roles, ready, isDemoMode, refreshRoles } = useAuth();
+  const isAdmin = roles.includes("admin") || isDemoMode;
   const [adminExists, setAdminExists] = useState<boolean | null>(null);
 
   useEffect(() => {
-    supabase.rpc("admin_exists").then(({ data }) => setAdminExists(!!data));
+    checkAdminExists().then(setAdminExists).catch(() => setAdminExists(false));
   }, []);
 
   const claim = async () => {
+    if (!user) return;
     playStamp();
-    const { data } = await supabase.rpc("claim_first_admin");
-    if (data) window.location.reload();
-    else setAdminExists(true);
+    const ok = await claimFirstAdmin(user.id);
+    if (ok) {
+      await refreshRoles();
+    } else {
+      setAdminExists(true);
+    }
   };
 
   let body;
-  if (!ready) body = <p className="font-display text-lg uppercase text-white/75">Loading…</p>;
-  else if (!user)
+  if (!ready) {
+    body = <p className="font-display text-lg uppercase text-white/75">Loading…</p>;
+  } else if (!isDemoMode && !user) {
     body = (
-      <Gate text="Sign in with an admin account to open the console.">
+      <Gate text="Sign in with an admin account to open the Operations & Warehouse Console.">
         <Link to="/auth" className="p5-btn-primary text-xs">
           ▶ Sign in
         </Link>
       </Gate>
     );
-  else if (!isAdmin)
+  } else if (!isAdmin && user) {
     body =
       adminExists === false ? (
-        <Gate text="No admin has been set up yet. As the first admin, you can claim the console for this account.">
+        <Gate text="No admin has been set up yet. As the first operator, claim the console for this account.">
           <button onClick={claim} className="p5-btn-yellow text-xs">
             ★ Make me the admin
           </button>
         </Gate>
       ) : (
-        <Gate text="This area is only for marketplace admins." />
+        <Gate text="This area is only for Adepah operations admins." />
       );
-  else body = <Console />;
+  } else {
+    body = <Console />;
+  }
 
   return (
     <div className="min-h-screen font-sans text-foreground">
       <StoreHeader />
-      <main className="mx-auto max-w-[1360px] px-4 py-8">
-        <div className="mb-6 flex items-center gap-3">
-          <P5Star className="size-8" spin />
-          <RansomText text="MASTER ADMIN CONSOLE" as="h1" size="lg" />
+      <main className="mx-auto max-w-[1400px] px-4 py-8">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <P5Star className="size-8" spin />
+            <div>
+              <RansomText text="OPS & WAREHOUSE CONSOLE" as="h1" size="lg" />
+              <p className="mt-1 flex items-center gap-2 font-mono text-xs text-[#ffe600]">
+                <Database className="size-3.5" /> Backend: {getBackendStatusLabel()} + Cloudflare R2 Media
+              </p>
+            </div>
+          </div>
+
+          <Link to="/courier" className="p5-btn-yellow text-xs">
+            ▶ Open Driver Mobile View
+          </Link>
         </div>
         {body}
       </main>
@@ -95,71 +131,93 @@ function Gate({ text, children }: { text: string; children?: React.ReactNode }) 
 }
 
 function Console() {
-  const [shops, setShops] = useState<ShopRow[]>([]);
-  const [listings, setListings] = useState<Listing[]>([]);
-  const [orders, setOrders] = useState<OrderItem[][]>([]);
+  const { orders, warehouses, now } = useStore();
+  const [shops, setShops] = useState<ShopRecord[]>([]);
+  const [listings, setListings] = useState<SellerProductRecord[]>([]);
   const [disputes, setDisputes] = useState(0);
   const [fees, setFees] = useState<FeeMap>({ default: 15 });
 
   const load = useCallback(async () => {
-    const [s, l, o, d, f] = await Promise.all([
-      supabase.from("shops").select("owner_id, name, description, status, created_at").order("created_at", { ascending: false }),
-      supabase.from("seller_products").select("id, owner_id, shop_name, title, category, price, stock, sponsored").order("created_at", { ascending: false }),
-      supabase.from("orders").select("data").limit(2000),
-      supabase.from("disputes").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    const [s, l, d, f] = await Promise.all([
+      listShops(),
+      listSellerProducts(),
+      countPendingDisputes(),
       fetchFees(),
     ]);
-    setShops((s.data ?? []) as ShopRow[]);
-    setListings((l.data ?? []) as Listing[]);
-    setOrders((o.data ?? []).map((r) => (r.data as { items?: OrderItem[] })?.items ?? []));
-    setDisputes(d.count ?? 0);
+    setShops(s);
+    setListings(l);
+    setDisputes(d);
     setFees(f);
   }, []);
+
   useEffect(() => {
     load();
   }, [load]);
 
   const kpi = useMemo(() => {
     const sellerCat = new Map(listings.map((l) => [l.id, l.category]));
-    let gmv = 0,
-      revenue = 0;
-    for (const items of orders)
-      for (const i of items) {
+    let gmv = 0;
+    let revenue = 0;
+    for (const o of orders) {
+      for (const i of o.items) {
         const line = Number(i.qty) * Number(i.price);
         gmv += line;
         if (sellerCat.has(i.productId)) revenue += line * feeRate(fees, sellerCat.get(i.productId));
       }
-    return { gmv, revenue, active: shops.filter((s) => s.status === "approved").length };
-  }, [orders, listings, shops, fees]);
+    }
+    const activeHubs = warehouses.filter((w) => w.active).length;
+    const activeShipments = orders.filter(
+      (o) => !o.isDigitalOnly && currentStage(o, now) !== "delivered" && currentStage(o, now) !== "cancelled" && currentStage(o, now) !== "returned_to_origin",
+    ).length;
+    const rtoCount = orders.filter((o) => currentStage(o, now) === "cancel_requested_rto").length;
+    return { gmv, revenue, activeHubs, activeShipments, rtoCount };
+  }, [orders, listings, warehouses, fees, now]);
 
   return (
     <>
       <div className="mb-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi code="01" label="Gross merchandise volume">
+        <Kpi code="01" label="Active Warehouses / Hubs">
+          {kpi.activeHubs} <span className="text-base text-white/60">/ {warehouses.length}</span>
+        </Kpi>
+        <Kpi code="02" label="Active Physical Shipments">
+          {kpi.activeShipments}
+          {kpi.rtoCount > 0 && (
+            <span className="ml-2 bg-[#e60012] px-2 py-0.5 text-xs text-white">{kpi.rtoCount} RTO</span>
+          )}
+        </Kpi>
+        <Kpi code="03" label="Gross Merchandise Volume">
           <Money value={kpi.gmv} />
         </Kpi>
-        <Kpi code="02" label="Platform referral revenue">
-          <Money value={kpi.revenue} />
-        </Kpi>
-        <Kpi code="03" label="Active third-party shops">
-          {kpi.active}
-        </Kpi>
-        <Kpi code="04" label="Pending disputes">
-          {disputes}
+        <Kpi code="04" label="Platform Revenue / Disputes">
+          <Money value={kpi.revenue} /> <span className="text-sm text-white/60">({disputes})</span>
         </Kpi>
       </div>
-      <Tabs defaultValue="sellers">
-        <TabsList className="border-2 border-white bg-[#0d0b0e] p-1 -skew-x-6">
+
+      <Tabs defaultValue="warehouses">
+        <TabsList className="flex h-auto flex-wrap gap-1 border-2 border-white bg-[#0d0b0e] p-1 -skew-x-3">
+          <TabsTrigger value="warehouses" className="font-display uppercase tracking-wider data-[state=active]:bg-[#e60012] data-[state=active]:text-[#ffe600]">
+            Warehouses &amp; Hubs ({warehouses.length})
+          </TabsTrigger>
+          <TabsTrigger value="dispatch" className="font-display uppercase tracking-wider data-[state=active]:bg-[#e60012] data-[state=active]:text-[#ffe600]">
+            Dispatch &amp; Custody ({orders.length})
+          </TabsTrigger>
           <TabsTrigger value="sellers" className="font-display uppercase tracking-wider data-[state=active]:bg-[#e60012] data-[state=active]:text-[#ffe600]">
-            Sellers
+            Sellers ({shops.length})
           </TabsTrigger>
           <TabsTrigger value="catalog" className="font-display uppercase tracking-wider data-[state=active]:bg-[#e60012] data-[state=active]:text-[#ffe600]">
-            Catalog & ads
+            Catalog &amp; Ads
           </TabsTrigger>
           <TabsTrigger value="fees" className="font-display uppercase tracking-wider data-[state=active]:bg-[#e60012] data-[state=active]:text-[#ffe600]">
             Commission
           </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="warehouses" className="mt-4">
+          <WarehouseManager />
+        </TabsContent>
+        <TabsContent value="dispatch" className="mt-4">
+          <DispatchLedger />
+        </TabsContent>
         <TabsContent value="sellers" className="mt-4">
           <Sellers shops={shops} reload={load} />
         </TabsContent>
@@ -186,10 +244,356 @@ function Kpi({ code, label, children }: { code: string; label: string; children:
   );
 }
 
-function Sellers({ shops, reload }: { shops: ShopRow[]; reload: () => void }) {
+// =============================================================================
+// TAB 1: MULTI-WAREHOUSE & DUMMY HUB MANAGER
+// =============================================================================
+function WarehouseManager() {
+  const { warehouses, addOrUpdateWarehouse, removeWarehouse, resetDummyWarehouses } = useStore();
+  const [name, setName] = useState("");
+  const [code, setCode] = useState("");
+  const [zone, setZone] = useState("");
+  const [address, setAddress] = useState("");
+  const [city, setCity] = useState("Accra");
+  const [lat, setLat] = useState("5.6606");
+  const [lng, setLng] = useState("-0.1656");
+  const [capacity, setCapacity] = useState("250");
+  const [managerName, setManagerName] = useState("");
+  const [phone, setPhone] = useState("+233240000000");
+
+  const applyZoneCoords = (zoneId: string) => {
+    const z = DELIVERY_ZONES.find((item) => item.id === zoneId);
+    if (!z) return;
+    setZone(z.label);
+    setCity(z.city);
+    setLat(String(z.lat));
+    setLng(String(z.lng));
+  };
+
+  const createHub = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    const wh: Warehouse = {
+      id: `wh-${Date.now().toString(36)}`,
+      code: (code.trim() || `HUB-${warehouses.length + 1}`).toUpperCase(),
+      name: name.trim(),
+      zone: zone.trim() || city.trim(),
+      address: address.trim() || zone.trim() || city.trim(),
+      city: city.trim() || "Accra",
+      lat: Number(lat) || 5.6037,
+      lng: Number(lng) || -0.187,
+      active: true,
+      capacity: Math.max(10, Number(capacity) || 250),
+      activePackages: 0,
+      managerName: managerName.trim() || "Ops Dispatcher",
+      phone: phone.trim() || "+233240000000",
+      isDummy: true,
+      createdAt: Date.now(),
+    };
+    await addOrUpdateWarehouse(wh);
+    playStamp();
+    setName("");
+    setCode("");
+    setAddress("");
+    setManagerName("");
+  };
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[380px_minmax(0,1fr)]">
+      {/* Add Dummy / Real Warehouse Form */}
+      <form onSubmit={createHub} className="p5-panel h-fit space-y-3 p-6">
+        <div className="flex items-center gap-2">
+          <WarehouseIcon className="size-5 text-[#ffe600]" />
+          <h2 className="font-display text-lg uppercase tracking-wider text-[#ffe600]">
+            Add Warehouse / Dummy Hub
+          </h2>
+        </div>
+        <p className="text-xs text-white/75">
+          Orders auto-assign to the closest active hub using Haversine GPS distance. Add mock hubs here to test proximity routing!
+        </p>
+
+        <label className="block text-xs font-bold">
+          <span className="font-display uppercase text-[#ffe600]">Quick GPS Zone Preset</span>
+          <select
+            defaultValue=""
+            onChange={(e) => applyZoneCoords(e.target.value)}
+            className="p5-input mt-1 w-full text-xs"
+          >
+            <option value="" className="bg-[#080808]">-- Pick a Ghana coordinate preset --</option>
+            {DELIVERY_ZONES.map((z) => (
+              <option key={z.id} value={z.id} className="bg-[#080808]">
+                {z.label} ({z.lat}, {z.lng})
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <div className="grid grid-cols-3 gap-2">
+          <label className="col-span-2 block text-xs font-bold">
+            <span className="font-display uppercase text-white/80">Hub Name</span>
+            <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Legon Express Hub" className="p5-input mt-1 w-full text-xs" />
+          </label>
+          <label className="block text-xs font-bold">
+            <span className="font-display uppercase text-white/80">Code</span>
+            <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="HUB-LG1" className="p5-input mt-1 w-full font-mono text-xs" />
+          </label>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <label className="block text-xs font-bold">
+            <span className="font-display uppercase text-white/80">Street / Landmark</span>
+            <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Okponglo Junction" className="p5-input mt-1 w-full text-xs" />
+          </label>
+          <label className="block text-xs font-bold">
+            <span className="font-display uppercase text-white/80">City</span>
+            <input value={city} onChange={(e) => setCity(e.target.value)} className="p5-input mt-1 w-full text-xs" />
+          </label>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2">
+          <label className="block text-xs font-bold">
+            <span className="font-display uppercase text-white/80">Lat</span>
+            <input required value={lat} onChange={(e) => setLat(e.target.value)} className="p5-input mt-1 w-full font-mono text-xs" />
+          </label>
+          <label className="block text-xs font-bold">
+            <span className="font-display uppercase text-white/80">Lng</span>
+            <input required value={lng} onChange={(e) => setLng(e.target.value)} className="p5-input mt-1 w-full font-mono text-xs" />
+          </label>
+          <label className="block text-xs font-bold">
+            <span className="font-display uppercase text-white/80">Capacity</span>
+            <input type="number" min={10} value={capacity} onChange={(e) => setCapacity(e.target.value)} className="p5-input mt-1 w-full font-mono text-xs" />
+          </label>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <label className="block text-xs font-bold">
+            <span className="font-display uppercase text-white/80">Manager</span>
+            <input value={managerName} onChange={(e) => setManagerName(e.target.value)} placeholder="Luchk / Lead" className="p5-input mt-1 w-full text-xs" />
+          </label>
+          <label className="block text-xs font-bold">
+            <span className="font-display uppercase text-white/80">Hub Phone</span>
+            <input value={phone} onChange={(e) => setPhone(e.target.value)} className="p5-input mt-1 w-full font-mono text-xs" />
+          </label>
+        </div>
+
+        <button type="submit" className="p5-btn-yellow w-full text-xs">
+          <Plus className="size-4" /> Register Warehouse Hub
+        </button>
+
+        <button
+          type="button"
+          onClick={async () => {
+            await resetDummyWarehouses();
+            playStamp();
+          }}
+          className="p5-btn-secondary w-full text-xs"
+        >
+          <RefreshCw className="size-3.5" /> Reset 4 Ghana Dummy Hubs
+        </button>
+      </form>
+
+      {/* Active Hubs Grid */}
+      <div className="space-y-4">
+        {warehouses.map((w) => {
+          const pct = Math.min(100, Math.round((w.activePackages / Math.max(1, w.capacity)) * 100));
+          return (
+            <div key={w.id} className={`p5-panel p-5 ${!w.active ? "opacity-65" : ""}`}>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="bg-[#e60012] px-2 py-0.5 font-mono text-xs font-bold text-[#ffe600] -skew-x-6">
+                      {w.code}
+                    </span>
+                    <h3 className="font-display text-lg uppercase text-white">{w.name}</h3>
+                    {w.isDummy && (
+                      <span className="border border-white/40 px-1.5 py-0.5 font-mono text-[10px] uppercase text-white/70">
+                        MOCK HUB
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 flex items-center gap-1.5 text-xs text-white/80">
+                    <MapPin className="size-3.5 text-[#ffe600]" />
+                    {w.address}, {w.city} · <span className="font-mono text-white/60">({w.lat.toFixed(4)}, {w.lng.toFixed(4)})</span>
+                  </p>
+                  <p className="mt-0.5 font-mono text-[11px] text-white/65">
+                    Manager: {w.managerName} · {w.phone}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => addOrUpdateWarehouse({ ...w, active: !w.active })}
+                    className={`border-2 px-3 py-1 font-display text-xs uppercase ${
+                      w.active
+                        ? "border-[#22c55e] bg-[#0b2315] text-[#86efac]"
+                        : "border-white/40 bg-[#181418] text-white/60"
+                    }`}
+                  >
+                    {w.active ? "● ACTIVE" : "○ OFFLINE"}
+                  </button>
+                  <button
+                    onClick={() => {
+                      playCancel();
+                      void removeWarehouse(w.id);
+                    }}
+                    aria-label={`Delete ${w.name}`}
+                    className="border border-white/30 p-1.5 text-white/70 hover:border-[#e60012] hover:text-[#e60012]"
+                  >
+                    <Trash2 className="size-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Capacity Bar */}
+              <div className="mt-4">
+                <div className="flex justify-between font-mono text-[11px] text-white/75">
+                  <span>Shelf Load: {w.activePackages} / {w.capacity} parcels</span>
+                  <span className="text-[#ffe600]">{pct}%</span>
+                </div>
+                <div className="mt-1 h-2.5 w-full border border-white/30 bg-[#080709]">
+                  <div
+                    className={`h-full transition-all ${pct > 85 ? "bg-[#e60012]" : "bg-[#ffe600]"}`}
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// =============================================================================
+// TAB 2: DISPATCH & APPEND-ONLY CHAIN-OF-CUSTODY RECORDS
+// =============================================================================
+function DispatchLedger() {
+  const { orders, warehouses, now, reassignWarehouse, cancelOrRequestRto } = useStore();
+  const [expanded, setExpanded] = useState<string | null>(null);
   const [q, setQ] = useState("");
-  const setStatus = async (owner: string, status: string) => {
-    await supabase.from("shops").update({ status }).eq("owner_id", owner);
+
+  const shown = orders.filter((o) =>
+    `${o.id} ${o.customer.name} ${o.customer.address} ${o.originWarehouseName ?? ""} ${o.courier ?? ""}`
+      .toLowerCase()
+      .includes(q.toLowerCase()),
+  );
+
+  return (
+    <div className="p5-panel space-y-4 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Input
+          placeholder="Search tracking ID, customer, hub, or driver…"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          className="p5-input max-w-md"
+        />
+        <span className="font-mono text-xs text-[#ffe600]">
+          Showing {shown.length} shipment record(s)
+        </span>
+      </div>
+
+      {shown.length === 0 ? (
+        <p className="py-8 text-center text-sm text-white/70">
+          No orders recorded yet. Place an order in the storefront to see live proximity hub dispatch and custody logs here.
+        </p>
+      ) : (
+        <div className="space-y-3">
+          {shown.map((o) => {
+            const st = currentStage(o, now);
+            const open = expanded === o.id;
+            const log = [...(o.custodyEvents ?? [])].sort((a, b) => b.timestamp - a.timestamp);
+            return (
+              <div key={o.id} className="border-2 border-white/30 bg-[#0b090c] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link to="/order/$id" params={{ id: o.id }} className="font-mono text-base font-bold text-[#ffe600] hover:underline">
+                        {o.id}
+                      </Link>
+                      <P5BurstBadge variant={st === "cancel_requested_rto" ? "crimson" : st === "delivered" ? "yellow" : "white"}>
+                        {stageLabel[st]}
+                      </P5BurstBadge>
+                      {o.isDigitalOnly && (
+                        <span className="bg-[#ffe600] px-1.5 py-0.5 font-mono text-[10px] font-bold text-black">DIGITAL</span>
+                      )}
+                    </div>
+                    <p className="text-xs text-white/85">
+                      <strong>{o.customer.name}</strong> → {o.activeDestination?.address || o.customer.address},{" "}
+                      {o.activeDestination?.city || o.customer.city}
+                    </p>
+                    <p className="font-mono text-[11px] text-white/60">
+                      Driver Custody: {o.courier || "Unassigned (At Hub)"} {o.driverId ? `(${o.driverId})` : ""} · Total: <Money value={o.total} />
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {!o.isDigitalOnly && (
+                      <select
+                        aria-label={`Reassign hub for ${o.id}`}
+                        value={o.originWarehouseId || ""}
+                        onChange={(e) => {
+                          playStamp();
+                          reassignWarehouse(o.id, e.target.value, "admin");
+                        }}
+                        className="p5-input py-1 px-2 text-xs"
+                      >
+                        <option value="" className="bg-[#080808]">Select Hub…</option>
+                        {warehouses.map((w) => (
+                          <option key={w.id} value={w.id} className="bg-[#080808]">
+                            {w.code} — {w.name}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+
+                    {!o.isDigitalOnly && st !== "delivered" && st !== "cancelled" && st !== "returned_to_origin" && st !== "cancel_requested_rto" && (
+                      <button
+                        onClick={() => {
+                          playCancel();
+                          cancelOrRequestRto(o.id, { reason: "Admin ops cancellation", actor: "admin" });
+                        }}
+                        className="border border-[#e60012] bg-[#e60012]/20 px-2.5 py-1 font-display text-[11px] uppercase text-[#ffe600] hover:bg-[#e60012] hover:text-white"
+                      >
+                        <RotateCcw className="mr-1 inline size-3" /> Cancel / RTO
+                      </button>
+                    )}
+
+                    <button
+                      onClick={() => setExpanded(open ? null : o.id)}
+                      className="inline-flex items-center gap-1 border border-white/40 px-2.5 py-1 font-display text-[11px] uppercase text-white hover:border-[#ffe600]"
+                    >
+                      Audit ({log.length}) {open ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
+                    </button>
+                  </div>
+                </div>
+
+                {open && (
+                  <div className="mt-3 space-y-2 border-t border-white/20 pt-3">
+                    {log.map((ev) => (
+                      <div key={ev.id} className="border-l-2 border-[#ffe600] pl-3 text-xs">
+                        <span className="font-mono text-white/55">{new Date(ev.timestamp).toLocaleString()}</span>{" "}
+                        <span className="font-display uppercase text-[#ffe600]">[{ev.actor}] {stageLabel[ev.status]}</span>
+                        <p className="text-white/85">{ev.notes}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// =============================================================================
+// TABS 3–5: SELLERS, CATALOG & FEES (Migrated to Firebase Firestore)
+// =============================================================================
+function Sellers({ shops, reload }: { shops: ShopRecord[]; reload: () => void }) {
+  const [q, setQ] = useState("");
+  const setStatus = async (owner: string, status: ShopRecord["status"]) => {
+    await updateShopStatus(owner, status);
     reload();
     loadSellerProducts();
   };
@@ -246,19 +650,19 @@ function Sellers({ shops, reload }: { shops: ShopRow[]; reload: () => void }) {
   );
 }
 
-function Catalog({ listings, reload }: { listings: Listing[]; reload: () => void }) {
+function Catalog({ listings, reload }: { listings: SellerProductRecord[]; reload: () => void }) {
   const [q, setQ] = useState("");
   const after = () => {
     reload();
     loadSellerProducts();
   };
   const update = async (id: string, patch: { sponsored?: boolean; category?: string }) => {
-    await supabase.from("seller_products").update(patch).eq("id", id);
+    await updateSellerProduct(id, patch);
     after();
   };
   const remove = async (id: string) => {
     if (!confirm("Remove this listing for violating policy?")) return;
-    await supabase.from("seller_products").delete().eq("id", id);
+    await deleteSellerProduct(id);
     const i = products.findIndex((p) => p.id === id);
     if (i >= 0) products.splice(i, 1);
     after();
@@ -345,18 +749,20 @@ function Fees({ fees, reload }: { fees: FeeMap; reload: () => void }) {
   }, [fees]);
 
   const save = async () => {
-    const rows = keys
-      .filter((k) => draft[k] !== "" && draft[k] !== undefined)
-      .map((k) => ({ category: k, percent: Number(draft[k]) }));
-    if (rows.some((r) => !Number.isFinite(r.percent) || r.percent < 0 || r.percent > 50))
-      return setMsg("Fees must be between 0% and 50%.");
+    const map: Record<string, number> = {};
+    for (const k of keys) {
+      if (draft[k] !== "" && draft[k] !== undefined) {
+        const pct = Number(draft[k]);
+        if (!Number.isFinite(pct) || pct < 0 || pct > 50) {
+          return setMsg("Fees must be between 0% and 50%.");
+        }
+        map[k] = pct;
+      }
+    }
     const clear = keys.filter((k) => k !== "default" && draft[k] === "");
-    const { error } = await supabase
-      .from("fee_settings")
-      .upsert(rows.map((r) => ({ ...r, updated_at: new Date().toISOString() })));
-    if (!error && clear.length) await supabase.from("fee_settings").delete().in("category", clear);
+    await saveFeeSettings(map, clear);
     playStamp();
-    setMsg(error ? "Couldn't save fees." : "Saved — Seller Central now uses these fees.");
+    setMsg("Saved — Creator Studio now uses these fees.");
     reload();
   };
 
