@@ -2,145 +2,118 @@
 @source "../src";
 
 @theme inline {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 @layer base {
   body {
-    background-color: #090d16;
-    color: #e2e8f0;
+    background-color: #ffffff;
+    color: #18181b;
     font-family: var(--font-sans);
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
   }
 
   ::selection {
-    background: rgba(56, 189, 248, 0.3);
-    color: #f8fafc;
+    background: #c8102e;
+    color: #ffffff;
   }
 }
 
-/* Subtle control-tower grid backdrop */
-.coeur-grid-bg {
-  background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
-  background-size: 36px 36px;
-}
-
-/* Clean elevated slate surfaces */
-.coeur-card {
-  background: rgba(15, 23, 42, 0.78);
-  border: 1px solid rgba(148, 163, 184, 0.16);
+/* Crisp real-world courier surfaces (DHL-inspired clarity) */
+.coeur-surface {
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
   border-radius: 0.75rem;
-  backdrop-filter: blur(8px);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
 .coeur-input {
   width: 100%;
   border-radius: 0.5rem;
-  border: 1px solid rgba(148, 163, 184, 0.24);
-  background: rgba(9, 13, 22, 0.85);
-  padding: 0.55rem 0.75rem;
+  border: 1px solid #d4d4d8;
+  background: #ffffff;
+  padding: 0.625rem 0.875rem;
   font-size: 0.875rem;
-  color: #f8fafc;
+  color: #18181b;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .coeur-input::placeholder {
-  color: rgba(148, 163, 184, 0.55);
+  color: #71717a;
 }
 
 .coeur-input:focus {
   outline: none;
-  border-color: #38bdf8;
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+  border-color: #c8102e;
+  box-shadow: 0 0 0 3px rgba(200, 16, 46, 0.14);
 }
 
-.coeur-btn-primary {
+.coeur-btn-red {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   border-radius: 0.5rem;
-  background: #0ea5e9;
-  color: #090d16;
-  font-weight: 600;
+  background: #c8102e;
+  color: #ffffff;
+  font-weight: 700;
   font-size: 0.875rem;
-  padding: 0.55rem 1rem;
+  padding: 0.65rem 1.25rem;
   transition: background-color 0.15s ease, transform 0.1s ease;
   cursor: pointer;
 }
 
-.coeur-btn-primary:hover:not(:disabled) {
-  background: #38bdf8;
+.coeur-btn-red:hover:not(:disabled) {
+  background: #a50d25;
 }
 
-.coeur-btn-primary:disabled {
+.coeur-btn-red:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
 
-.coeur-btn-secondary {
+.coeur-btn-dark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   border-radius: 0.5rem;
-  border: 1px solid rgba(148, 163, 184, 0.28);
-  background: rgba(30, 41, 59, 0.65);
-  color: #e2e8f0;
-  font-weight: 500;
+  background: #18181b;
+  color: #ffffff;
+  font-weight: 600;
   font-size: 0.875rem;
-  padding: 0.55rem 1rem;
+  padding: 0.65rem 1.25rem;
+  transition: background-color 0.15s ease;
+  cursor: pointer;
+}
+
+.coeur-btn-dark:hover:not(:disabled) {
+  background: #27272a;
+}
+
+.coeur-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid #d4d4d8;
+  background: #ffffff;
+  color: #18181b;
+  font-weight: 600;
+  font-size: 0.875rem;
+  padding: 0.6rem 1.1rem;
   transition: border-color 0.15s ease, background-color 0.15s ease;
   cursor: pointer;
 }
 
-.coeur-btn-secondary:hover:not(:disabled) {
-  border-color: rgba(148, 163, 184, 0.55);
-  background: rgba(51, 65, 85, 0.75);
-}
-
-.coeur-btn-danger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  border-radius: 0.5rem;
-  background: #ef4444;
-  color: #ffffff;
-  font-weight: 600;
-  font-size: 0.875rem;
-  padding: 0.55rem 1rem;
-  transition: background-color 0.15s ease;
-  cursor: pointer;
-}
-
-.coeur-btn-danger:hover:not(:disabled) {
-  background: #f87171;
-}
-
-.coeur-btn-amber {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  border-radius: 0.5rem;
-  background: #f59e0b;
-  color: #090d16;
-  font-weight: 600;
-  font-size: 0.875rem;
-  padding: 0.55rem 1rem;
-  transition: background-color 0.15s ease;
-  cursor: pointer;
-}
-
-.coeur-btn-amber:hover:not(:disabled) {
-  background: #fbbf24;
+.coeur-btn-outline:hover:not(:disabled) {
+  border-color: #18181b;
+  background: #f4f4f5;
 }

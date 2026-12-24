@@ -1,7 +1,9 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import {
   AlertTriangle,
   Building2,
+  Camera,
+  CheckCircle2,
   ChevronDown,
   ChevronUp,
   MapPin,
@@ -12,311 +14,573 @@ import {
   RotateCcw,
   Trash2,
   Truck,
-  UserCheck,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { AppShell } from "@/components/AppShell";
 import { StatusBadge } from "@/components/StatusBadge";
-import { DELIVERY_ZONES, isTerminalStatus, type Warehouse } from "@/lib/logistics";
+import { DELIVERY_ZONES, isTerminalStatus, type ShipmentStatus, type Warehouse } from "@/lib/logistics";
 import { useLogistics } from "@/lib/logisticsStore";
 
 export const Route = createFileRoute("/ops")({
   head: () => ({
-    meta: [{ title: "Operations & Warehouse Dashboard — Coeur Logistics" }],
+    meta: [{ title: "Staff & Warehouses — Coeur Logistics" }],
   }),
-  component: OpsDashboardPage,
+  component: StaffOpsPage,
 });
 
-type OpsTab = "warehouses" | "shipments" | "exceptions";
+type StaffTab = "deliveries" | "warehouses" | "alerts";
 
-function OpsDashboardPage() {
+const NEXT_STEP: Partial<Record<ShipmentStatus, { to: ShipmentStatus; label: string }>> = {
+  CREATED: { to: "AT_WAREHOUSE", label: "Check Into Hub" },
+  AT_WAREHOUSE: { to: "IN_TRANSIT", label: "Hand to Driver" },
+  IN_TRANSIT: { to: "OUT_FOR_DELIVERY", label: "Out for Delivery" },
+  OUT_FOR_DELIVERY: { to: "DELIVERED", label: "Mark Delivered" },
+  REROUTED: { to: "OUT_FOR_DELIVERY", label: "Resume Delivery" },
+};
+
+async function compressPod(file: File): Promise<{ base64Data: string; contentType: string }> {
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  await new Promise((res, rej) => {
+    img.onload = res;
+    img.onerror = rej;
+    img.src = url;
+  });
+  const scale = Math.min(1, 900 / Math.max(img.width, img.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(img.width * scale);
+  canvas.height = Math.round(img.height * scale);
+  canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
+  URL.revokeObjectURL(url);
+  const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
+  return { base64Data: dataUrl.split(",")[1] || "", contentType: "image/jpeg" };
+}
+
+function StaffOpsPage() {
   const { warehouses, shipments, seedDemoShipments } = useLogistics();
-  const [tab, setTab] = useState<OpsTab>("warehouses");
+  const [tab, setTab] = useState<StaffTab>("deliveries");
 
   const stats = useMemo(() => {
-    const activeHubs = warehouses.filter((w) => w.active).length;
-    const inTransit = shipments.filter(
-      (s) => s.status === "IN_TRANSIT" || s.status === "OUT_FOR_DELIVERY" || s.status === "REROUTED",
-    ).length;
-    const rtoActive = shipments.filter((s) => s.status === "CANCEL_REQUESTED_RTO").length;
-    const reroutePending = shipments.filter(
-      (s) => s.status === "REROUTED" && s.rerouteAlert && !s.rerouteAlert.acknowledgedByDriver,
+    const openHubs = warehouses.filter((w) => w.active).length;
+    const active = shipments.filter((s) => !isTerminalStatus(s.status)).length;
+    const alerts = shipments.filter(
+      (s) =>
+        s.status === "CANCEL_REQUESTED_RTO" ||
+        (s.status === "REROUTED" && s.rerouteAlert && !s.rerouteAlert.acknowledgedByDriver),
     ).length;
     const delivered = shipments.filter((s) => s.status === "DELIVERED").length;
-    return { activeHubs, inTransit, rtoActive, reroutePending, delivered, exceptions: rtoActive + reroutePending };
+    return { openHubs, active, alerts, delivered };
   }, [warehouses, shipments]);
 
   return (
     <AppShell>
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">Operations &amp; Warehouse Dashboard</h1>
-          <p className="mt-1 text-sm text-slate-400">
-            Manage multi-hub warehouses (dummy or live), monitor full chain-of-custody records, assign drivers, and clear exceptions.
-          </p>
+      {/* Top Sub-Banner */}
+      <div className="border-b border-zinc-200 bg-[#f6f6f7]">
+        <div className="mx-auto max-w-6xl px-4 py-7 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-[#C8102E]">Staff Portal</p>
+              <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-zinc-900 sm:text-3xl">
+                Warehouses &amp; Deliveries
+              </h1>
+              <p className="mt-1 text-sm text-zinc-600">
+                Manage your hubs, update parcel progress, upload delivery photos, and handle address changes or cancels.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => void seedDemoShipments()}
+              className="coeur-btn-outline text-xs"
+            >
+              <RefreshCw className="size-3.5 text-[#C8102E]" /> Load Sample Parcels
+            </button>
+          </div>
+
+          {/* 4 Simple Summary Numbers */}
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <StatBox label="Open Warehouses" value={`${stats.openHubs} / ${warehouses.length}`} />
+            <StatBox label="Active Deliveries" value={String(stats.active)} />
+            <StatBox
+              label="Needs Attention"
+              value={String(stats.alerts)}
+              highlight={stats.alerts > 0}
+            />
+            <StatBox label="Delivered" value={String(stats.delivered)} />
+          </div>
+
+          {/* 3 Plain-English Tabs */}
+          <div className="mt-6 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setTab("deliveries")}
+              className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-bold transition cursor-pointer ${
+                tab === "deliveries"
+                  ? "bg-zinc-900 text-white"
+                  : "bg-white text-zinc-700 border border-zinc-200 hover:bg-zinc-100"
+              }`}
+            >
+              <Package className="size-4" /> Deliveries ({shipments.length})
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setTab("warehouses")}
+              className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-bold transition cursor-pointer ${
+                tab === "warehouses"
+                  ? "bg-zinc-900 text-white"
+                  : "bg-white text-zinc-700 border border-zinc-200 hover:bg-zinc-100"
+              }`}
+            >
+              <Building2 className="size-4" /> Warehouses ({warehouses.length})
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setTab("alerts")}
+              className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-bold transition cursor-pointer ${
+                tab === "alerts"
+                  ? "bg-[#C8102E] text-white"
+                  : "bg-white text-zinc-700 border border-zinc-200 hover:bg-zinc-100"
+              }`}
+            >
+              <AlertTriangle className="size-4" /> Needs Attention ({stats.alerts})
+            </button>
+          </div>
         </div>
-
-        <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => void seedDemoShipments()} className="coeur-btn-secondary text-xs">
-            <RefreshCw className="size-3.5 text-sky-400" /> Seed Sample Shipments
-          </button>
-          <Link to="/ship" className="coeur-btn-primary text-xs">
-            <Plus className="size-3.5" /> New Shipment
-          </Link>
-        </div>
       </div>
 
-      {/* KPI Strip */}
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <KpiCard label="Active Warehouses" value={`${stats.activeHubs} / ${warehouses.length}`} tone="text-sky-400" />
-        <KpiCard label="Total Shipments" value={String(shipments.length)} tone="text-white" />
-        <KpiCard label="In Transit" value={String(stats.inTransit)} tone="text-indigo-400" />
-        <KpiCard
-          label="Exceptions (RTO / Reroute)"
-          value={String(stats.exceptions)}
-          tone={stats.exceptions > 0 ? "text-rose-400" : "text-slate-300"}
-        />
-        <KpiCard label="Delivered" value={String(stats.delivered)} tone="text-emerald-400" />
-      </div>
-
-      {/* Tabs */}
-      <div className="mt-6 flex flex-wrap gap-2 border-b border-slate-800 pb-3">
-        <button
-          onClick={() => setTab("warehouses")}
-          className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${
-            tab === "warehouses"
-              ? "bg-sky-500/15 text-sky-300 border border-sky-500/40"
-              : "text-slate-400 hover:bg-slate-800/70 hover:text-white border border-transparent"
-          }`}
-        >
-          <Building2 className="size-4" /> Warehouses &amp; Dummy Hubs ({warehouses.length})
-        </button>
-
-        <button
-          onClick={() => setTab("shipments")}
-          className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${
-            tab === "shipments"
-              ? "bg-sky-500/15 text-sky-300 border border-sky-500/40"
-              : "text-slate-400 hover:bg-slate-800/70 hover:text-white border border-transparent"
-          }`}
-        >
-          <Package className="size-4" /> Dispatch &amp; Custody Records ({shipments.length})
-        </button>
-
-        <button
-          onClick={() => setTab("exceptions")}
-          className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${
-            tab === "exceptions"
-              ? "bg-rose-500/15 text-rose-300 border border-rose-500/40"
-              : "text-slate-400 hover:bg-slate-800/70 hover:text-white border border-transparent"
-          }`}
-        >
-          <AlertTriangle className="size-4" /> Exceptions Queue ({stats.exceptions})
-        </button>
-      </div>
-
-      <div className="mt-6">
-        {tab === "warehouses" && <WarehouseManager />}
-        {tab === "shipments" && <ShipmentsLedger />}
-        {tab === "exceptions" && <ExceptionsQueue />}
+      {/* Tab Body */}
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        {tab === "deliveries" && <DeliveriesTab />}
+        {tab === "warehouses" && <WarehousesTab />}
+        {tab === "alerts" && <AlertsTab />}
       </div>
     </AppShell>
   );
 }
 
-function KpiCard({ label, value, tone }: { label: string; value: string; tone: string }) {
+function StatBox({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
   return (
-    <div className="coeur-card p-4">
-      <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">{label}</p>
-      <p className={`mt-1.5 font-mono text-2xl font-bold ${tone}`}>{value}</p>
+    <div className={`rounded-lg border p-4 ${highlight ? "border-red-300 bg-red-50" : "border-zinc-200 bg-white"}`}>
+      <p className="text-xs font-semibold text-zinc-500">{label}</p>
+      <p className={`mt-1 text-2xl font-extrabold ${highlight ? "text-[#C8102E]" : "text-zinc-900"}`}>{value}</p>
     </div>
   );
 }
 
 // =============================================================================
-// TAB 1: WAREHOUSE & DUMMY HUB MANAGER
+// TAB 1: DELIVERIES (Ops + Driver Actions Unified & Plain English)
 // =============================================================================
-function WarehouseManager() {
+function DeliveriesTab() {
+  const {
+    shipments,
+    warehouses,
+    scanStatus,
+    reassignWarehouse,
+    resolveReroute,
+    completeRtoReturn,
+    cancelOrTriggerRto,
+  } = useLogistics();
+
+  const [staffName, setStaffName] = useState("Emmanuel Tetteh");
+  const [driverId, setDriverId] = useState("DRV-01");
+  const [hubFilter, setHubFilter] = useState("ALL");
+  const [search, setSearch] = useState("");
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [uploadingId, setUploadingId] = useState<string | null>(null);
+  const [podUrls, setPodUrls] = useState<Record<string, string>>({});
+
+  const visible = shipments.filter((s) => {
+    const matchHub = hubFilter === "ALL" || s.originWarehouseId === hubFilter;
+    const text = `${s.trackingId} ${s.packageInfo.description} ${s.sender.name} ${s.receiver.name} ${s.activeDestination.address} ${s.originWarehouseName}`.toLowerCase();
+    return matchHub && text.includes(search.toLowerCase());
+  });
+
+  const handlePod = async (trackingId: string, file?: File) => {
+    if (!file) return;
+    setUploadingId(trackingId);
+    try {
+      const { base64Data, contentType } = await compressPod(file);
+      const res = await fetch("/api/media/upload", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ folder: "pod", fileName: `${trackingId}-pod.jpg`, contentType, base64Data }),
+      });
+      const json = (await res.json()) as { ok: boolean; url?: string };
+      if (json.ok && json.url) setPodUrls((p) => ({ ...p, [trackingId]: json.url! }));
+    } finally {
+      setUploadingId(null);
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      {/* Staff / Driver Bar + Filters */}
+      <div className="coeur-surface grid gap-3 p-4 sm:grid-cols-4">
+        <label className="block text-xs font-semibold text-zinc-600">
+          Your Name (Driver / Staff)
+          <input value={staffName} onChange={(e) => setStaffName(e.target.value)} className="coeur-input mt-1 text-xs" />
+        </label>
+        <label className="block text-xs font-semibold text-zinc-600">
+          Driver ID
+          <input value={driverId} onChange={(e) => setDriverId(e.target.value)} className="coeur-input mt-1 font-mono text-xs" />
+        </label>
+        <label className="block text-xs font-semibold text-zinc-600">
+          Filter by Hub
+          <select value={hubFilter} onChange={(e) => setHubFilter(e.target.value)} className="coeur-input mt-1 text-xs">
+            <option value="ALL">All Warehouses</option>
+            {warehouses.map((w) => (
+              <option key={w.id} value={w.id}>{w.name}</option>
+            ))}
+          </select>
+        </label>
+        <label className="block text-xs font-semibold text-zinc-600">
+          Search Parcels
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Code, name, or address…" className="coeur-input mt-1 text-xs" />
+        </label>
+      </div>
+
+      {visible.length === 0 ? (
+        <div className="coeur-surface p-10 text-center text-sm text-zinc-500">
+          No deliveries match this filter.
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {visible.map((s) => {
+            const next = NEXT_STEP[s.status];
+            const isRto = s.status === "CANCEL_REQUESTED_RTO";
+            const isReroute = s.status === "REROUTED" && s.rerouteAlert && !s.rerouteAlert.acknowledgedByDriver;
+            const open = expanded === s.trackingId;
+            const history = [...s.events].sort((a, b) => b.timestamp - a.timestamp);
+            const pod = podUrls[s.trackingId];
+
+            return (
+              <article
+                key={s.trackingId}
+                className={`coeur-surface p-5 ${
+                  isRto ? "border-red-300 bg-red-50/30" : isReroute ? "border-amber-300 bg-amber-50/30" : ""
+                }`}
+              >
+                {/* Urgent Mid-Trip Cancel Banner */}
+                {isRto && s.rtoAlert && (
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-300 bg-red-50 p-3.5 text-xs">
+                    <div className="text-red-900">
+                      <p className="font-bold">Cancelled mid-trip — Return parcel to hub</p>
+                      <p className="mt-0.5">
+                        Return to: <strong>{s.rtoAlert.returnWarehouseName}</strong> ({s.rtoAlert.returnDistanceKm} km) · Reason: {s.rtoAlert.reason}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => completeRtoReturn(s.trackingId, { driverId, driverName: staffName })}
+                      className="coeur-btn-red text-xs"
+                    >
+                      <RotateCcw className="size-3.5" /> Confirm Returned to Hub
+                    </button>
+                  </div>
+                )}
+
+                {/* Urgent Address Change Banner */}
+                {isReroute && s.rerouteAlert && (
+                  <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950">
+                    <p className="font-bold">Customer changed drop-off address</p>
+                    <p className="mt-0.5">
+                      New address: <strong>{s.rerouteAlert.newDestination.address}, {s.rerouteAlert.newDestination.city}</strong> (was {s.rerouteAlert.previousAddress})
+                    </p>
+                    <div className="mt-2.5 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          resolveReroute(s.trackingId, { driverId, driverName: staffName, dropAtNearestHub: false })
+                        }
+                        className="coeur-btn-dark text-xs"
+                      >
+                        Deliver to New Address
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          resolveReroute(s.trackingId, { driverId, driverName: staffName, dropAtNearestHub: true })
+                        }
+                        className="coeur-btn-outline text-xs"
+                      >
+                        Drop at {s.rerouteAlert.recommendedHubName || "Nearest Hub"}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-base font-bold text-zinc-900">{s.trackingId}</span>
+                      <StatusBadge status={s.status} />
+                      <span className="rounded bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-zinc-600">
+                        {s.priority}
+                      </span>
+                    </div>
+
+                    <p className="text-sm font-semibold text-zinc-900">
+                      {s.packageInfo.description}{" "}
+                      <span className="font-normal text-zinc-500">({s.packageInfo.weightKg} kg)</span>
+                    </p>
+                    <p className="text-xs text-zinc-600">
+                      <strong>{s.sender.name}</strong> → <strong>{s.receiver.name}</strong> ({s.activeDestination.address}, {s.activeDestination.city})
+                    </p>
+                    <p className="flex items-center gap-1.5 text-xs text-zinc-500">
+                      <Truck className="size-3.5 text-zinc-400" />
+                      {s.driverName ? `With ${s.driverName} (${s.driverId})` : "Waiting at warehouse"}
+                    </p>
+                  </div>
+
+                  {/* Action Controls */}
+                  <div className="flex flex-col items-stretch gap-2 sm:items-end">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        aria-label={`Change hub for ${s.trackingId}`}
+                        value={s.originWarehouseId}
+                        onChange={(e) => reassignWarehouse(s.trackingId, e.target.value)}
+                        className="coeur-input w-52 py-1.5 text-xs"
+                      >
+                        {warehouses.map((w) => (
+                          <option key={w.id} value={w.id}>{w.name}</option>
+                        ))}
+                      </select>
+
+                      {!isRto && next && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            scanStatus(s.trackingId, next.to, {
+                              actor: next.to === "AT_WAREHOUSE" ? "warehouse" : "driver",
+                              driverId,
+                              driverName: staffName,
+                              podUrl: pod,
+                            })
+                          }
+                          className="coeur-btn-red py-2 text-xs"
+                        >
+                          {next.label} →
+                        </button>
+                      )}
+                    </div>
+
+                    {!isRto && next?.to === "DELIVERED" && (
+                      <label className="coeur-btn-outline py-1.5 text-xs cursor-pointer">
+                        <Camera className="size-3.5 text-[#C8102E]" />
+                        {uploadingId === s.trackingId
+                          ? "Uploading photo…"
+                          : pod
+                            ? "Delivery photo attached ✓"
+                            : "Attach delivery photo (optional)"}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          capture="environment"
+                          className="hidden"
+                          onChange={(e) => handlePod(s.trackingId, e.target.files?.[0])}
+                        />
+                      </label>
+                    )}
+                  </div>
+                </div>
+
+                {/* Footer Strip */}
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 pt-3 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setExpanded(open ? null : s.trackingId)}
+                    className="inline-flex items-center gap-1 font-semibold text-zinc-600 hover:text-zinc-900 cursor-pointer"
+                  >
+                    History ({history.length}) {open ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+                  </button>
+
+                  {!isTerminalStatus(s.status) && !isRto && (
+                    <button
+                      type="button"
+                      onClick={() => cancelOrTriggerRto(s.trackingId, { reason: "Cancelled by staff", actor: "admin" })}
+                      className="font-semibold text-zinc-500 hover:text-[#C8102E] cursor-pointer"
+                    >
+                      Cancel delivery
+                    </button>
+                  )}
+                </div>
+
+                {open && (
+                  <ol className="mt-3 space-y-2 border-t border-zinc-200 pt-3">
+                    {history.map((ev) => (
+                      <li key={ev.id} className="rounded-md bg-[#f6f6f7] p-2.5 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <StatusBadge status={ev.status} />
+                          <span className="font-mono text-[11px] text-zinc-500">
+                            {new Date(ev.timestamp).toLocaleString()}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-zinc-700">{ev.notes}</p>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// =============================================================================
+// TAB 2: WAREHOUSES (Manage Dummy & Real Hubs)
+// =============================================================================
+function WarehousesTab() {
   const { warehouses, saveWarehouse, removeWarehouse, resetDummyWarehouses } = useLogistics();
   const [name, setName] = useState("");
-  const [code, setCode] = useState("");
-  const [zone, setZone] = useState("");
   const [address, setAddress] = useState("");
   const [city, setCity] = useState("Accra");
   const [lat, setLat] = useState("5.6606");
   const [lng, setLng] = useState("-0.1656");
   const [capacity, setCapacity] = useState("250");
   const [managerName, setManagerName] = useState("");
-  const [phone, setPhone] = useState("+233240000000");
+  const [phone, setPhone] = useState("024 000 0000");
 
-  const applyPreset = (zoneId: string) => {
+  const pickArea = (zoneId: string) => {
     const z = DELIVERY_ZONES.find((item) => item.id === zoneId);
     if (!z) return;
-    setZone(z.label);
     setCity(z.city);
     setLat(String(z.lat));
     setLng(String(z.lng));
   };
 
-  const addHub = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) return;
-    const wh: Warehouse = {
-      id: `wh-${Date.now().toString(36)}`,
-      code: (code.trim() || `HUB-${warehouses.length + 1}`).toUpperCase(),
-      name: name.trim(),
-      zone: zone.trim() || city.trim(),
-      address: address.trim() || zone.trim() || city.trim(),
-      city: city.trim() || "Accra",
-      lat: Number(lat) || 5.6037,
-      lng: Number(lng) || -0.187,
-      active: true,
-      capacity: Math.max(10, Number(capacity) || 250),
-      activePackages: 0,
-      managerName: managerName.trim() || "Hub Lead",
-      phone: phone.trim() || "+233240000000",
-      isDummy: true,
-      createdAt: Date.now(),
-    };
-    await saveWarehouse(wh);
-    setName("");
-    setCode("");
-    setAddress("");
-    setManagerName("");
-  };
-
   return (
-    <div className="grid gap-6 lg:grid-cols-[380px_minmax(0,1fr)]">
+    <div className="grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
       {/* Add Hub Form */}
-      <form onSubmit={addHub} className="coeur-card h-fit space-y-3.5 p-6">
-        <div className="flex items-center gap-2 text-sm font-semibold text-white">
-          <Building2 className="size-4 text-sky-400" /> Add Dummy / Live Warehouse
-        </div>
-        <p className="text-xs text-slate-400">
-          Model virtual hubs with GPS coordinates right now — incoming shipments automatically match the nearest active hub.
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!name.trim()) return;
+          const wh: Warehouse = {
+            id: `wh-${Date.now().toString(36)}`,
+            code: `HUB-${warehouses.length + 1}`,
+            name: name.trim(),
+            zone: city.trim(),
+            address: address.trim() || city.trim(),
+            city: city.trim() || "Accra",
+            lat: Number(lat) || 5.6037,
+            lng: Number(lng) || -0.187,
+            active: true,
+            capacity: Math.max(10, Number(capacity) || 250),
+            activePackages: 0,
+            managerName: managerName.trim() || "Hub Manager",
+            phone: phone.trim(),
+            isDummy: true,
+            createdAt: Date.now(),
+          };
+          await saveWarehouse(wh);
+          setName("");
+          setAddress("");
+          setManagerName("");
+        }}
+        className="coeur-surface h-fit space-y-3.5 p-6"
+      >
+        <h2 className="text-base font-extrabold text-zinc-900">Add a Warehouse Hub</h2>
+        <p className="text-xs text-zinc-500">
+          Add test hubs now so bookings automatically route to whichever hub is closest.
         </p>
 
-        <label className="block text-xs text-slate-300">
-          Quick Coordinate Preset
-          <select defaultValue="" onChange={(e) => applyPreset(e.target.value)} className="coeur-input mt-1 text-xs">
-            <option value="" className="bg-slate-900">-- Pick a Ghana zone --</option>
+        <label className="block text-xs font-semibold text-zinc-700">
+          Area (Auto-fills location)
+          <select defaultValue="" onChange={(e) => pickArea(e.target.value)} className="coeur-input mt-1 text-xs">
+            <option value="">-- Pick an area --</option>
             {DELIVERY_ZONES.map((z) => (
-              <option key={z.id} value={z.id} className="bg-slate-900">
-                {z.label} ({z.lat}, {z.lng})
-              </option>
+              <option key={z.id} value={z.id}>{z.label} ({z.city})</option>
             ))}
           </select>
         </label>
 
-        <div className="grid grid-cols-3 gap-2.5">
-          <label className="col-span-2 block text-xs text-slate-300">
-            Hub Name
-            <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Legon West Hub" className="coeur-input mt-1 text-xs" />
-          </label>
-          <label className="block text-xs text-slate-300">
-            Code
-            <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="HUB-LG1" className="coeur-input mt-1 font-mono text-xs" />
-          </label>
-        </div>
+        <label className="block text-xs font-semibold text-zinc-700">
+          Hub Name
+          <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. East Legon Hub" className="coeur-input mt-1 text-xs" />
+        </label>
 
         <div className="grid grid-cols-2 gap-2.5">
-          <label className="block text-xs text-slate-300">
-            Address / Landmark
-            <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Okponglo Junction" className="coeur-input mt-1 text-xs" />
+          <label className="block text-xs font-semibold text-zinc-700">
+            Address
+            <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Street / Landmark" className="coeur-input mt-1 text-xs" />
           </label>
-          <label className="block text-xs text-slate-300">
+          <label className="block text-xs font-semibold text-zinc-700">
             City
             <input value={city} onChange={(e) => setCity(e.target.value)} className="coeur-input mt-1 text-xs" />
           </label>
         </div>
 
-        <div className="grid grid-cols-3 gap-2.5">
-          <label className="block text-xs text-slate-300">
-            Latitude
-            <input required value={lat} onChange={(e) => setLat(e.target.value)} className="coeur-input mt-1 font-mono text-xs" />
+        <div className="grid grid-cols-2 gap-2.5">
+          <label className="block text-xs font-semibold text-zinc-700">
+            Manager Name
+            <input value={managerName} onChange={(e) => setManagerName(e.target.value)} placeholder="e.g. Luchk" className="coeur-input mt-1 text-xs" />
           </label>
-          <label className="block text-xs text-slate-300">
-            Longitude
-            <input required value={lng} onChange={(e) => setLng(e.target.value)} className="coeur-input mt-1 font-mono text-xs" />
-          </label>
-          <label className="block text-xs text-slate-300">
-            Capacity
+          <label className="block text-xs font-semibold text-zinc-700">
+            Max Parcels
             <input type="number" min={10} value={capacity} onChange={(e) => setCapacity(e.target.value)} className="coeur-input mt-1 font-mono text-xs" />
           </label>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5">
-          <label className="block text-xs text-slate-300">
-            Manager
-            <input value={managerName} onChange={(e) => setManagerName(e.target.value)} placeholder="Luchk / Ops Lead" className="coeur-input mt-1 text-xs" />
-          </label>
-          <label className="block text-xs text-slate-300">
-            Phone
-            <input value={phone} onChange={(e) => setPhone(e.target.value)} className="coeur-input mt-1 font-mono text-xs" />
-          </label>
-        </div>
+        <label className="block text-xs font-semibold text-zinc-700">
+          Hub Phone
+          <input value={phone} onChange={(e) => setPhone(e.target.value)} className="coeur-input mt-1 font-mono text-xs" />
+        </label>
 
-        <button type="submit" className="coeur-btn-primary w-full text-xs">
-          <Plus className="size-4" /> Register Warehouse Hub
+        <button type="submit" className="coeur-btn-red w-full text-xs">
+          <Plus className="size-4" /> Save Warehouse
         </button>
 
-        <button
-          type="button"
-          onClick={() => void resetDummyWarehouses()}
-          className="coeur-btn-secondary w-full text-xs"
-        >
-          <RefreshCw className="size-3.5" /> Reset 4 Default Dummy Hubs
+        <button type="button" onClick={() => void resetDummyWarehouses()} className="coeur-btn-outline w-full text-xs">
+          Reset 4 Starter Hubs
         </button>
       </form>
 
-      {/* Hub Cards */}
+      {/* Hub List */}
       <div className="space-y-4">
         {warehouses.map((w) => {
           const pct = Math.min(100, Math.round((w.activePackages / Math.max(1, w.capacity)) * 100));
           return (
-            <div key={w.id} className={`coeur-card p-5 transition ${!w.active ? "opacity-60" : ""}`}>
+            <div key={w.id} className={`coeur-surface p-5 ${!w.active ? "opacity-60" : ""}`}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded bg-sky-500/15 px-2 py-0.5 font-mono text-xs font-semibold text-sky-300">
+                    <h3 className="text-base font-bold text-zinc-900">{w.name}</h3>
+                    <span className="rounded bg-zinc-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-zinc-600">
                       {w.code}
                     </span>
-                    <h3 className="text-base font-semibold text-white">{w.name}</h3>
-                    {w.isDummy && (
-                      <span className="rounded border border-slate-700 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
-                        DUMMY HUB
-                      </span>
-                    )}
                   </div>
-                  <p className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-300">
-                    <MapPin className="size-3.5 text-sky-400" />
-                    {w.address}, {w.city} ·{" "}
-                    <span className="font-mono text-slate-400">
-                      ({w.lat.toFixed(4)}, {w.lng.toFixed(4)})
-                    </span>
+                  <p className="mt-1 flex items-center gap-1.5 text-xs text-zinc-600">
+                    <MapPin className="size-3.5 text-[#C8102E]" />
+                    {w.address}, {w.city}
                   </p>
-                  <p className="mt-0.5 text-xs text-slate-400">
-                    Manager: {w.managerName} · <span className="font-mono">{w.phone}</span>
+                  <p className="mt-0.5 text-xs text-zinc-500">
+                    Manager: {w.managerName} · {w.phone}
                   </p>
                 </div>
 
                 <div className="flex items-center gap-2">
                   <button
+                    type="button"
                     onClick={() => void saveWarehouse({ ...w, active: !w.active })}
-                    className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+                    className={`rounded-md border px-3 py-1.5 text-xs font-bold cursor-pointer ${
                       w.active
-                        ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-                        : "border-slate-700 bg-slate-800/80 text-slate-400"
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                        : "border-zinc-300 bg-zinc-100 text-zinc-600"
                     }`}
                   >
-                    {w.active ? "● Online" : "○ Offline"}
+                    {w.active ? "Open" : "Closed"}
                   </button>
                   <button
+                    type="button"
                     onClick={() => void removeWarehouse(w.id)}
                     aria-label={`Delete ${w.name}`}
-                    className="rounded-lg border border-slate-700 p-1.5 text-slate-400 transition hover:border-rose-500/50 hover:text-rose-400"
+                    className="rounded-md border border-zinc-200 p-1.5 text-zinc-400 hover:border-red-300 hover:text-[#C8102E] cursor-pointer"
                   >
                     <Trash2 className="size-4" />
                   </button>
@@ -324,15 +588,13 @@ function WarehouseManager() {
               </div>
 
               <div className="mt-4">
-                <div className="flex justify-between font-mono text-[11px] text-slate-400">
-                  <span>
-                    Shelf Inventory: {w.activePackages} / {w.capacity} parcels
-                  </span>
-                  <span className={pct > 85 ? "text-rose-400" : "text-sky-300"}>{pct}%</span>
+                <div className="flex justify-between text-xs text-zinc-600">
+                  <span>Space used: {w.activePackages} of {w.capacity} parcels</span>
+                  <span className="font-semibold">{pct}%</span>
                 </div>
-                <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-800">
+                <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-zinc-200">
                   <div
-                    className={`h-full rounded-full transition-all ${pct > 85 ? "bg-rose-500" : "bg-sky-500"}`}
+                    className={`h-full rounded-full ${pct > 85 ? "bg-[#C8102E]" : "bg-zinc-900"}`}
                     style={{ width: `${pct}%` }}
                   />
                 </div>
@@ -346,203 +608,24 @@ function WarehouseManager() {
 }
 
 // =============================================================================
-// TAB 2: MASTER DISPATCH & CHAIN-OF-CUSTODY RECORDS
+// TAB 3: NEEDS ATTENTION (ONLY Address Changes & Mid-Trip Cancels)
 // =============================================================================
-function ShipmentsLedger() {
-  const { shipments, warehouses, assignDriver, reassignWarehouse, cancelOrTriggerRto } = useLogistics();
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("ALL");
-  const [expanded, setExpanded] = useState<string | null>(null);
-  const [driverDraft, setDriverDraft] = useState<Record<string, string>>({});
+function AlertsTab() {
+  const { shipments, resolveReroute, completeRtoReturn } = useLogistics();
 
-  const filtered = shipments.filter((s) => {
-    const matchesStatus = statusFilter === "ALL" || s.status === statusFilter;
-    const text = `${s.trackingId} ${s.packageInfo.description} ${s.sender.name} ${s.receiver.name} ${s.activeDestination.address} ${s.originWarehouseName} ${s.driverName ?? ""}`.toLowerCase();
-    return matchesStatus && text.includes(search.toLowerCase());
-  });
-
-  return (
-    <div className="coeur-card space-y-4 p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap flex-1 items-center gap-2.5">
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search tracking ID, item, sender, receiver, hub, or driver…"
-            className="coeur-input max-w-md text-xs"
-          />
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="coeur-input w-48 text-xs"
-          >
-            <option value="ALL" className="bg-slate-900">All Statuses</option>
-            <option value="AT_WAREHOUSE" className="bg-slate-900">At Warehouse</option>
-            <option value="IN_TRANSIT" className="bg-slate-900">In Transit</option>
-            <option value="OUT_FOR_DELIVERY" className="bg-slate-900">Out for Delivery</option>
-            <option value="REROUTED" className="bg-slate-900">Rerouted</option>
-            <option value="CANCEL_REQUESTED_RTO" className="bg-slate-900">RTO Active</option>
-            <option value="DELIVERED" className="bg-slate-900">Delivered</option>
-            <option value="RETURNED_TO_ORIGIN" className="bg-slate-900">Returned to Hub</option>
-            <option value="CANCELLED" className="bg-slate-900">Cancelled</option>
-          </select>
-        </div>
-        <span className="font-mono text-xs text-slate-400">{filtered.length} record(s)</span>
-      </div>
-
-      {filtered.length === 0 ? (
-        <p className="py-10 text-center text-sm text-slate-400">No shipments match your filter.</p>
-      ) : (
-        <div className="space-y-3">
-          {filtered.map((s) => {
-            const isOpen = expanded === s.trackingId;
-            const logDesc = [...s.events].sort((a, b) => b.timestamp - a.timestamp);
-            const draftName = driverDraft[s.trackingId] ?? s.driverName ?? "";
-
-            return (
-              <div key={s.trackingId} className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Link
-                        to="/track/$id"
-                        params={{ id: s.trackingId }}
-                        className="font-mono text-sm font-bold text-sky-400 hover:underline"
-                      >
-                        {s.trackingId}
-                      </Link>
-                      <StatusBadge status={s.status} />
-                      <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] uppercase text-slate-300">
-                        {s.priority}
-                      </span>
-                    </div>
-
-                    <p className="text-sm font-medium text-white">
-                      {s.packageInfo.description}{" "}
-                      <span className="text-xs text-slate-400">({s.packageInfo.weightKg} kg)</span>
-                    </p>
-                    <p className="text-xs text-slate-400">
-                      From <strong className="text-slate-200">{s.sender.name}</strong> → To{" "}
-                      <strong className="text-slate-200">{s.receiver.name}</strong> ({s.activeDestination.address},{" "}
-                      {s.activeDestination.city})
-                    </p>
-                    <p className="font-mono text-[11px] text-slate-500">
-                      Custody: {s.driverName ? `${s.driverName} (${s.driverId})` : `Hub Bay (${s.originWarehouseCode})`}
-                    </p>
-                  </div>
-
-                  {/* Inline Dispatch Controls */}
-                  <div className="flex flex-wrap items-center gap-2">
-                    <select
-                      aria-label={`Reassign hub for ${s.trackingId}`}
-                      value={s.originWarehouseId}
-                      onChange={(e) => reassignWarehouse(s.trackingId, e.target.value)}
-                      className="coeur-input w-48 py-1.5 text-xs"
-                    >
-                      {warehouses.map((w) => (
-                        <option key={w.id} value={w.id} className="bg-slate-900">
-                          {w.code} — {w.name}
-                        </option>
-                      ))}
-                    </select>
-
-                    {!isTerminalStatus(s.status) && (
-                      <div className="flex items-center gap-1">
-                        <input
-                          value={draftName}
-                          onChange={(e) =>
-                            setDriverDraft((prev) => ({ ...prev, [s.trackingId]: e.target.value }))
-                          }
-                          placeholder="Assign driver…"
-                          className="coeur-input w-36 py-1.5 text-xs"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (!draftName.trim()) return;
-                            assignDriver(
-                              s.trackingId,
-                              `DRV-${Math.floor(10 + Math.random() * 89)}`,
-                              draftName.trim(),
-                            );
-                          }}
-                          title="Assign driver custody"
-                          className="coeur-btn-secondary px-2.5 py-1.5 text-xs"
-                        >
-                          <UserCheck className="size-3.5 text-sky-400" />
-                        </button>
-                      </div>
-                    )}
-
-                    {!isTerminalStatus(s.status) && s.status !== "CANCEL_REQUESTED_RTO" && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          cancelOrTriggerRto(s.trackingId, {
-                            reason: "Cancelled by Operations Dispatcher",
-                            actor: "admin",
-                          })
-                        }
-                        className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20"
-                      >
-                        <RotateCcw className="mr-1 inline size-3" /> Cancel / RTO
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => setExpanded(isOpen ? null : s.trackingId)}
-                      className="coeur-btn-secondary px-2.5 py-1.5 text-xs"
-                    >
-                      Audit ({logDesc.length}){" "}
-                      {isOpen ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
-                    </button>
-                  </div>
-                </div>
-
-                {isOpen && (
-                  <div className="mt-4 space-y-2 border-t border-slate-800 pt-3">
-                    {logDesc.map((ev) => (
-                      <div key={ev.id} className="border-l-2 border-sky-500/60 pl-3 text-xs">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-[11px] text-slate-500">
-                            {new Date(ev.timestamp).toLocaleString()}
-                          </span>
-                          <span className="font-mono text-[10px] uppercase text-sky-400">[{ev.actor}]</span>
-                          <StatusBadge status={ev.status} />
-                        </div>
-                        <p className="mt-1 text-slate-300">{ev.notes}</p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
-
-// =============================================================================
-// TAB 3: LIVE EXCEPTIONS QUEUE (MID-TRANSIT REROUTES & IN-TRANSIT RTO)
-// =============================================================================
-function ExceptionsQueue() {
-  const { shipments } = useLogistics();
-  const exceptions = shipments.filter(
+  const items = shipments.filter(
     (s) =>
       s.status === "CANCEL_REQUESTED_RTO" ||
       (s.status === "REROUTED" && s.rerouteAlert && !s.rerouteAlert.acknowledgedByDriver),
   );
 
-  if (exceptions.length === 0) {
+  if (items.length === 0) {
     return (
-      <div className="coeur-card p-10 text-center">
-        <Truck className="mx-auto size-8 text-emerald-400" />
-        <h3 className="mt-3 text-base font-semibold text-white">All Clear — Zero Open Exceptions</h3>
-        <p className="mt-1 text-xs text-slate-400">
-          When a customer or driver triggers a mid-transit Reroute or an in-transit RTO cancellation, it appears here immediately.
+      <div className="coeur-surface p-12 text-center">
+        <CheckCircle2 className="mx-auto size-10 text-emerald-600" />
+        <h3 className="mt-3 text-base font-bold text-zinc-900">Everything is running smoothly</h3>
+        <p className="mt-1 text-xs text-zinc-500">
+          When a customer changes an address mid-trip or cancels a parcel already with a driver, it shows up right here.
         </p>
       </div>
     );
@@ -550,43 +633,75 @@ function ExceptionsQueue() {
 
   return (
     <div className="space-y-4">
-      {exceptions.map((s) => (
+      {items.map((s) => (
         <div
           key={s.trackingId}
-          className={`coeur-card p-5 ${
-            s.status === "CANCEL_REQUESTED_RTO" ? "border-rose-500/50" : "border-amber-500/50"
+          className={`coeur-surface p-5 ${
+            s.status === "CANCEL_REQUESTED_RTO" ? "border-red-300 bg-red-50/40" : "border-amber-300 bg-amber-50/40"
           }`}
         >
-          <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <Link to="/track/$id" params={{ id: s.trackingId }} className="font-mono text-sm font-bold text-sky-400 hover:underline">
-                  {s.trackingId}
-                </Link>
+                <span className="font-mono text-base font-bold text-zinc-900">{s.trackingId}</span>
                 <StatusBadge status={s.status} />
               </div>
-
               {s.status === "CANCEL_REQUESTED_RTO" && s.rtoAlert && (
-                <p className="mt-2 flex items-center gap-1.5 text-xs text-rose-200">
-                  <RotateCcw className="size-4 text-rose-400" />
-                  Driver <strong>{s.driverName || "Unassigned"}</strong> must return parcel to{" "}
-                  <strong>{s.rtoAlert.returnWarehouseName}</strong> ({s.rtoAlert.returnDistanceKm} km). Reason:{" "}
-                  {s.rtoAlert.reason}
+                <p className="mt-1.5 text-xs text-red-900">
+                  Cancelled mid-trip. Return parcel to <strong>{s.rtoAlert.returnWarehouseName}</strong> ({s.rtoAlert.returnDistanceKm} km).
                 </p>
               )}
-
               {s.status === "REROUTED" && s.rerouteAlert && (
-                <p className="mt-2 flex items-center gap-1.5 text-xs text-amber-200">
-                  <Navigation className="size-4 text-amber-400" />
-                  Rerouted to <strong>{s.rerouteAlert.newDestination.address}, {s.rerouteAlert.newDestination.city}</strong>{" "}
-                  (Recommended hub: {s.rerouteAlert.recommendedHubName}). Reason: {s.rerouteAlert.reason}
+                <p className="mt-1.5 text-xs text-amber-950">
+                  <Navigation className="mr-1 inline size-3.5 text-amber-600" />
+                  New drop-off: <strong>{s.rerouteAlert.newDestination.address}, {s.rerouteAlert.newDestination.city}</strong>.
                 </p>
               )}
             </div>
 
-            <Link to="/driver" className="coeur-btn-primary text-xs">
-              Handle in Driver View →
-            </Link>
+            {s.status === "CANCEL_REQUESTED_RTO" ? (
+              <button
+                type="button"
+                onClick={() =>
+                  completeRtoReturn(s.trackingId, {
+                    driverId: s.driverId || "DRV-01",
+                    driverName: s.driverName || "Staff Driver",
+                  })
+                }
+                className="coeur-btn-red text-xs"
+              >
+                Confirm Returned to Hub
+              </button>
+            ) : (
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    resolveReroute(s.trackingId, {
+                      driverId: s.driverId || "DRV-01",
+                      driverName: s.driverName || "Staff Driver",
+                      dropAtNearestHub: false,
+                    })
+                  }
+                  className="coeur-btn-dark text-xs"
+                >
+                  Deliver to New Address
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    resolveReroute(s.trackingId, {
+                      driverId: s.driverId || "DRV-01",
+                      driverName: s.driverName || "Staff Driver",
+                      dropAtNearestHub: true,
+                    })
+                  }
+                  className="coeur-btn-outline text-xs"
+                >
+                  Drop at Nearest Hub
+                </button>
+              </div>
+            )}
           </div>
         </div>
       ))}

@@ -1,11 +1,11 @@
 {
   "name": "Coeur Logistics",
-  "short_name": "Coeur Ops",
-  "description": "Multi-hub warehouse dispatch, live tracking, mid-transit rerouting, and driver mobile custody.",
-  "start_url": "/driver",
+  "short_name": "Coeur",
+  "description": "Fast parcel shipping, live tracking, and multi-hub delivery management.",
+  "start_url": "/",
   "display": "standalone",
-  "background_color": "#090d16",
-  "theme_color": "#090d16",
+  "background_color": "#ffffff",
+  "theme_color": "#C8102E",
   "icons": [
     {
       "src": "/favicon.svg",

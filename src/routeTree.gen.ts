@@ -10,11 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as DriverRouteImport } from './routes/driver'
-import { Route as LoginRouteImport } from './routes/login'
 import { Route as OpsRouteImport } from './routes/ops'
-import { Route as ShipRouteImport } from './routes/ship'
-import { Route as TrackIdRouteImport } from './routes/track.$id'
 import { Route as ApiMediaUploadRouteImport } from './routes/api/media/upload'
 
 const IndexRoute = IndexRouteImport.update({
@@ -22,29 +18,9 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DriverRoute = DriverRouteImport.update({
-  id: '/driver',
-  path: '/driver',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const OpsRoute = OpsRouteImport.update({
   id: '/ops',
   path: '/ops',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ShipRoute = ShipRouteImport.update({
-  id: '/ship',
-  path: '/ship',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TrackIdRoute = TrackIdRouteImport.update({
-  id: '/track/$id',
-  path: '/track/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiMediaUploadRoute = ApiMediaUploadRouteImport.update({
@@ -55,69 +31,31 @@ const ApiMediaUploadRoute = ApiMediaUploadRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/driver': typeof DriverRoute
-  '/login': typeof LoginRoute
   '/ops': typeof OpsRoute
-  '/ship': typeof ShipRoute
-  '/track/$id': typeof TrackIdRoute
   '/api/media/upload': typeof ApiMediaUploadRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/driver': typeof DriverRoute
-  '/login': typeof LoginRoute
   '/ops': typeof OpsRoute
-  '/ship': typeof ShipRoute
-  '/track/$id': typeof TrackIdRoute
   '/api/media/upload': typeof ApiMediaUploadRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/driver': typeof DriverRoute
-  '/login': typeof LoginRoute
   '/ops': typeof OpsRoute
-  '/ship': typeof ShipRoute
-  '/track/$id': typeof TrackIdRoute
   '/api/media/upload': typeof ApiMediaUploadRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    | '/'
-    | '/driver'
-    | '/login'
-    | '/ops'
-    | '/ship'
-    | '/track/$id'
-    | '/api/media/upload'
+  fullPaths: '/' | '/ops' | '/api/media/upload'
   fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/'
-    | '/driver'
-    | '/login'
-    | '/ops'
-    | '/ship'
-    | '/track/$id'
-    | '/api/media/upload'
-  id:
-    | '__root__'
-    | '/'
-    | '/driver'
-    | '/login'
-    | '/ops'
-    | '/ship'
-    | '/track/$id'
-    | '/api/media/upload'
+  to: '/' | '/ops' | '/api/media/upload'
+  id: '__root__' | '/' | '/ops' | '/api/media/upload'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  DriverRoute: typeof DriverRoute
-  LoginRoute: typeof LoginRoute
   OpsRoute: typeof OpsRoute
-  ShipRoute: typeof ShipRoute
-  TrackIdRoute: typeof TrackIdRoute
   ApiMediaUploadRoute: typeof ApiMediaUploadRoute
 }
 
@@ -130,39 +68,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/driver': {
-      id: '/driver'
-      path: '/driver'
-      fullPath: '/driver'
-      preLoaderRoute: typeof DriverRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/ops': {
       id: '/ops'
       path: '/ops'
       fullPath: '/ops'
       preLoaderRoute: typeof OpsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/ship': {
-      id: '/ship'
-      path: '/ship'
-      fullPath: '/ship'
-      preLoaderRoute: typeof ShipRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/track/$id': {
-      id: '/track/$id'
-      path: '/track/$id'
-      fullPath: '/track/$id'
-      preLoaderRoute: typeof TrackIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/media/upload': {
@@ -177,11 +87,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  DriverRoute: DriverRoute,
-  LoginRoute: LoginRoute,
   OpsRoute: OpsRoute,
-  ShipRoute: ShipRoute,
-  TrackIdRoute: TrackIdRoute,
   ApiMediaUploadRoute: ApiMediaUploadRoute,
 }
 export const routeTree = rootRouteImport
