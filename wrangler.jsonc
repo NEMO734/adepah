@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "coeur-logistics",
+  "compatibility_date": "2025-01-01",
+  "compatibility_flags": ["nodejs_compat"]
+  // Once your R2 bucket is created in Cloudflare Dashboard, you can also bind it directly here:
+  // "r2_buckets": [
+  //   {
+  //     "binding": "MEDIA_BUCKET",
+  //     "bucket_name": "coeur-logistics-media"
+  //   }
+  // ]
+}

@@ -21,6 +21,13 @@ export default defineConfig({
       server: { entry: "server" },
     }),
     viteReact(),
-    nitro(),
+    nitro({
+      preset: process.env["VERCEL"] ? "vercel" : "cloudflare_module",
+      compatibilityDate: "2025-01-01",
+      cloudflare: {
+        deployConfig: true,
+        nodeCompat: true,
+      },
+    }),
   ],
 });

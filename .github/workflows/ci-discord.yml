@@ -1,0 +1,104 @@
+name: Coeur Logistics CI & Discord Updates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify-and-notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript type check
+        run: npx tsc --noEmit
+
+      - name: Build Cloudflare Worker bundle
+        run: npm run build
+
+      - name: Notify Discord on Success
+        if: success() && secrets.DISCORD_WEBHOOK_URL != ''
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          LIVE_SITE_URL: ${{ secrets.LIVE_SITE_URL }}
+          COMMIT_MSG: ${{ github.event.head_commit.message || github.event.pull_request.title || 'Update pushed' }}
+          ACTOR: ${{ github.actor }}
+          REF_NAME: ${{ github.ref_name }}
+          COMMIT_URL: ${{ github.event.head_commit.url || github.event.pull_request.html_url || github.server_url }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          node -e '
+            const isMain = process.env.EVENT_NAME === "push" && process.env.REF_NAME === "main";
+            const liveUrl = process.env.LIVE_SITE_URL || "";
+            const title = isMain
+              ? "Coeur Logistics — Update Verified & Deploying Live"
+              : "Coeur Logistics — Preview Build Passed";
+            const fields = [
+              { name: "Pushed By", value: process.env.ACTOR || "team", inline: true },
+              { name: "Branch", value: process.env.REF_NAME || "main", inline: true },
+              { name: "Changes", value: (process.env.COMMIT_MSG || "").slice(0, 300), inline: false }
+            ];
+            if (liveUrl && isMain) {
+              fields.push({ name: "Live Site", value: liveUrl, inline: false });
+            }
+            const payload = {
+              username: "Coeur Deploy Bot",
+              embeds: [{
+                title,
+                url: process.env.COMMIT_URL,
+                color: 13111342,
+                fields,
+                footer: { text: "Cloudflare Workers • TypeScript + Vite Build OK" },
+                timestamp: new Date().toISOString()
+              }]
+            };
+            fetch(process.env.DISCORD_WEBHOOK_URL, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload)
+            }).then(r => { if (!r.ok) process.exit(1); });
+          '
+
+      - name: Notify Discord on Failure
+        if: failure() && secrets.DISCORD_WEBHOOK_URL != ''
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          COMMIT_MSG: ${{ github.event.head_commit.message || github.event.pull_request.title || 'Update pushed' }}
+          ACTOR: ${{ github.actor }}
+          REF_NAME: ${{ github.ref_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node -e '
+            const payload = {
+              username: "Coeur Deploy Bot",
+              embeds: [{
+                title: "Coeur Logistics — Build Failed (Live Site Safe)",
+                url: process.env.RUN_URL,
+                color: 15158332,
+                fields: [
+                  { name: "Pushed By", value: process.env.ACTOR || "team", inline: true },
+                  { name: "Branch", value: process.env.REF_NAME || "main", inline: true },
+                  { name: "Commit", value: (process.env.COMMIT_MSG || "").slice(0, 300), inline: false }
+                ],
+                footer: { text: "Fix the error in GitHub Actions logs before deploying" },
+                timestamp: new Date().toISOString()
+              }]
+            };
+            fetch(process.env.DISCORD_WEBHOOK_URL, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload)
+            }).then(r => { if (!r.ok) process.exit(1); });
+          '
