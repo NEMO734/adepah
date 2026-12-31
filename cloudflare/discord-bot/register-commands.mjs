@@ -18,21 +18,13 @@ if (!appId || !botToken) {
 }
 
 const commands = [
-  {
-    name: "ping",
-    description: "Check if the Coeur Logistics bot is online",
-  },
-  {
-    name: "site",
-    description: "Get the live Coeur Logistics Customer & Staff links",
-  },
-  {
-    name: "deploys",
-    description: "List recent updates, branches, and Cloudflare preview links",
-  },
+  { name: "ping", description: "Check if the Coeur Logistics bot is online" },
+  { name: "site", description: "Get the live Coeur Logistics Customer & Staff links" },
+  { name: "status", description: "Check the latest GitHub build status and last commit" },
+  { name: "deploys", description: "List active branches, recent commits, and preview links" },
   {
     name: "track",
-    description: "Get a quick tracking link for a Coeur parcel ID",
+    description: "Get a direct tracking link for a Coeur parcel ID",
     options: [
       {
         name: "id",

@@ -4,9 +4,10 @@ Serverless Discord slash-command bot running 24/7 on Cloudflare Workers with zer
 
 ## Commands
 - `/ping` — Confirm the bot is online
-- `/site` — Get live Customer Home & Staff Portal links
+- `/site` — Get live Customer Home & Staff Portal links (with clickable buttons)
+- `/status` — Check latest GitHub Actions build status & last commit
 - `/deploys` — List active branches, latest commits, and clickable preview links
-- `/track <id>` — Quick link to track a Coeur parcel
+- `/track <id>` — Direct deep-link (`/?track=<id>`) that opens live tracking immediately
 
 ## 3-Minute Setup
 

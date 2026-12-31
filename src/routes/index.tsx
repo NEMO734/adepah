@@ -17,7 +17,7 @@ import {
   X,
   XCircle,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { AppShell } from "@/components/AppShell";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -77,6 +77,20 @@ function CustomerHomePage() {
   const [trackedId, setTrackedId] = useState<string | null>(null);
   const [activeTool, setActiveTool] = useState<ActiveTool>("none");
   const [notFoundText, setNotFoundText] = useState("");
+
+  // Support deep links from Discord bot (/track CR-842KLP -> /?track=CR-842KLP)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const param = new URLSearchParams(window.location.search).get("track")?.trim().toUpperCase();
+    if (!param) return;
+    setQuery(param);
+    const match = shipments.find((s) => s.trackingId.toUpperCase() === param);
+    if (match) {
+      setTrackedId(match.trackingId);
+      setActiveTool("track");
+      setNotFoundText("");
+    }
+  }, [shipments]);
 
   const trackedShipment = useMemo(
     () =>

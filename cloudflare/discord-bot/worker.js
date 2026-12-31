@@ -3,22 +3,13 @@
  * COEUR LOGISTICS — Serverless Discord Bot (Cloudflare Workers, $0/month)
  * =============================================================================
  * Zero dependencies! Uses Cloudflare's native Web Crypto Ed25519 verification.
- * Runs 24/7 on Cloudflare's edge with no Arch server or VPS needed.
  *
  * Slash Commands:
  *   /ping       -> Confirm bot is online
- *   /site       -> Get live Coeur Logistics Customer + Staff links
- *   /deploys    -> List recent commits, branches & clickable Cloudflare preview links
- *   /track <id> -> Quick link to track a Coeur parcel
- *
- * Required Worker Secrets (Cloudflare Dashboard -> Worker -> Settings -> Variables):
- *   DISCORD_PUBLIC_KEY  (from Discord Developer Portal -> General Information -> Public Key)
- *
- * Optional Worker Variables:
- *   GITHUB_REPO         (default: "NEMO734/adepah")
- *   LIVE_SITE_URL       (e.g. "https://coeur-logistics.<your-subdomain>.workers.dev")
- *   CF_PREVIEW_BASE     (e.g. "coeur-logistics.<your-subdomain>.workers.dev")
- *   GITHUB_TOKEN        (optional, only needed if repo becomes private)
+ *   /site       -> Get live Coeur Logistics Customer + Staff links (with buttons)
+ *   /status     -> Check latest GitHub Actions build status & last commit
+ *   /deploys    -> List active branches, latest 5 commits & preview links
+ *   /track <id> -> Direct deep-link to track a Coeur parcel
  */
 
 function hexToBytes(hex) {
@@ -64,13 +55,18 @@ function sanitizeBranchForPreview(branch) {
     .slice(0, 48);
 }
 
-async function fetchGitHubDeploys(env) {
-  const repo = (env.GITHUB_REPO || "NEMO734/adepah").trim();
+function githubHeaders(env) {
   const headers = {
     "User-Agent": "Coeur-Discord-Bot",
     Accept: "application/vnd.github+json",
   };
   if (env.GITHUB_TOKEN) headers["Authorization"] = `Bearer ${env.GITHUB_TOKEN}`;
+  return headers;
+}
+
+async function fetchGitHubDeploys(env) {
+  const repo = (env.GITHUB_REPO || "NEMO734/adepah").trim();
+  const headers = githubHeaders(env);
 
   const [branchesRes, commitsRes] = await Promise.all([
     fetch(`https://api.github.com/repos/${repo}/branches?per_page=6`, { headers }),
@@ -82,14 +78,19 @@ async function fetchGitHubDeploys(env) {
   return { repo, branches, commits };
 }
 
+async function fetchLatestBuildStatus(env) {
+  const repo = (env.GITHUB_REPO || "NEMO734/adepah").trim();
+  const res = await fetch(`https://api.github.com/repos/${repo}/actions/runs?per_page=1`, {
+    headers: githubHeaders(env),
+  });
+  const data = res.ok ? await res.json() : { workflow_runs: [] };
+  return { repo, run: data.workflow_runs?.[0] || null };
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === "GET") {
-      return jsonResponse({
-        ok: true,
-        bot: "Coeur Logistics Discord Bot",
-        status: "online",
-      });
+      return jsonResponse({ ok: true, bot: "Coeur Logistics Discord Bot", status: "online" });
     }
 
     if (request.method !== "POST") {
@@ -104,14 +105,15 @@ export default {
 
     const interaction = JSON.parse(rawBody);
 
-    // Type 1: Discord Endpoint Verification PING
+    // Type 1: Discord Interactions Endpoint Verification PING
     if (interaction.type === 1) {
       return jsonResponse({ type: 1 });
     }
 
-    // Type 2: Slash Command (APPLICATION_COMMAND)
+    // Type 2: Slash Command
     if (interaction.type === 2) {
       const name = interaction.data?.name;
+      const repo = (env.GITHUB_REPO || "NEMO734/adepah").trim();
       const liveUrl = (env.LIVE_SITE_URL || "https://adepah-three.vercel.app").replace(/\/+$/, "");
 
       if (name === "ping") {
@@ -136,33 +138,94 @@ export default {
           data: {
             embeds: [
               {
-                title: "Coeur Logistics — Live Links",
+                title: "Coeur Logistics — Live Portal Links",
+                description: "Jump straight into the live Customer Home or Staff & Warehouses dashboard.",
                 color: 0xc8102e,
                 fields: [
-                  { name: "Customer Home (Track & Ship)", value: liveUrl, inline: false },
-                  { name: "Staff & Warehouses Portal", value: `${liveUrl}/ops`, inline: false },
-                  { name: "GitHub Repository", value: `https://github.com/${env.GITHUB_REPO || "NEMO734/adepah"}`, inline: false },
+                  { name: "Customer Home", value: liveUrl, inline: false },
+                  { name: "Staff & Warehouses", value: `${liveUrl}/ops`, inline: false },
                 ],
                 timestamp: new Date().toISOString(),
+              },
+            ],
+            components: [
+              {
+                type: 1,
+                components: [
+                  { type: 2, style: 5, label: "Open Customer Home", url: liveUrl },
+                  { type: 2, style: 5, label: "Staff & Warehouses", url: `${liveUrl}/ops` },
+                  { type: 2, style: 5, label: "GitHub Repo", url: `https://github.com/${repo}` },
+                ],
               },
             ],
           },
         });
       }
 
+      if (name === "status") {
+        try {
+          const { run } = await fetchLatestBuildStatus(env);
+          if (!run) {
+            return jsonResponse({ type: 4, data: { content: "No CI builds found yet." } });
+          }
+          const ok = run.conclusion === "success";
+          const sha = String(run.head_sha || "").slice(0, 7);
+          const msg = String(run.display_title || "Update").slice(0, 120);
+          return jsonResponse({
+            type: 4,
+            data: {
+              embeds: [
+                {
+                  title: `Build Status: ${(run.conclusion || run.status || "running").toUpperCase()}`,
+                  url: run.html_url,
+                  color: ok ? 0x10b981 : run.status === "in_progress" ? 0xf59e0b : 0xef4444,
+                  fields: [
+                    { name: "Commit", value: `\`${sha}\` ${msg}`, inline: false },
+                    { name: "Author", value: run.actor?.login || "team", inline: true },
+                    { name: "Branch", value: run.head_branch || "main", inline: true },
+                  ],
+                  timestamp: run.updated_at || new Date().toISOString(),
+                },
+              ],
+              components: [
+                {
+                  type: 1,
+                  components: [
+                    { type: 2, style: 5, label: "Open Live Site", url: liveUrl },
+                    { type: 2, style: 5, label: "View Build Logs", url: run.html_url },
+                  ],
+                },
+              ],
+            },
+          });
+        } catch (err) {
+          return jsonResponse({
+            type: 4,
+            data: { content: `Could not check status: ${err instanceof Error ? err.message : "error"}` },
+          });
+        }
+      }
+
       if (name === "track") {
         const rawId = interaction.data?.options?.find((o) => o.name === "id")?.value || "";
         const trackingId = String(rawId).trim().toUpperCase();
+        const deepLink = trackingId ? `${liveUrl}/?track=${encodeURIComponent(trackingId)}` : liveUrl;
         return jsonResponse({
           type: 4,
           data: {
             embeds: [
               {
-                title: `Track Parcel: ${trackingId || "Coeur Lookup"}`,
+                title: trackingId ? `Track Parcel ${trackingId}` : "Track a Coeur Parcel",
                 description: trackingId
-                  ? `Open Coeur Logistics and enter **\`${trackingId}\`** in the tracking bar:\n${liveUrl}`
-                  : `Open Coeur Logistics to track a parcel:\n${liveUrl}`,
+                  ? `Click below to open live tracking, rerouting, and cancellation status for **\`${trackingId}\`**.`
+                  : "Click below to open the Coeur Logistics tracking page.",
                 color: 0xc8102e,
+              },
+            ],
+            components: [
+              {
+                type: 1,
+                components: [{ type: 2, style: 5, label: `Track ${trackingId || "Parcel"}`, url: deepLink }],
               },
             ],
           },
@@ -171,7 +234,7 @@ export default {
 
       if (name === "deploys") {
         try {
-          const { repo, branches, commits } = await fetchGitHubDeploys(env);
+          const { branches, commits } = await fetchGitHubDeploys(env);
           const previewHost = (env.CF_PREVIEW_BASE || "").replace(/^https?:\/\//, "").replace(/\/+$/, "");
 
           const branchLines = branches.map((b) => {
@@ -217,22 +280,26 @@ export default {
                   timestamp: new Date().toISOString(),
                 },
               ],
+              components: [
+                {
+                  type: 1,
+                  components: [
+                    { type: 2, style: 5, label: "Open Live Site", url: liveUrl },
+                    { type: 2, style: 5, label: "Staff & Warehouses", url: `${liveUrl}/ops` },
+                  ],
+                },
+              ],
             },
           });
         } catch (err) {
           return jsonResponse({
             type: 4,
-            data: {
-              content: `Could not fetch deployments right now: ${err instanceof Error ? err.message : "unknown error"}`,
-            },
+            data: { content: `Could not fetch deployments: ${err instanceof Error ? err.message : "error"}` },
           });
         }
       }
 
-      return jsonResponse({
-        type: 4,
-        data: { content: `Unknown command: /${name}` },
-      });
+      return jsonResponse({ type: 4, data: { content: `Unknown command: /${name}` } });
     }
 
     return jsonResponse({ error: "Unhandled interaction type" }, 400);
