@@ -1,0 +1,8 @@
+{
+  "name": "coeur-discord-bot",
+  "main": "worker.js",
+  "compatibility_date": "2025-01-01",
+  "vars": {
+    "GITHUB_REPO": "NEMO734/adepah"
+  }
+}
