@@ -2,7 +2,7 @@ name: Coeur Logistics CI & Discord Updates
 
 on:
   push:
-    branches: [main]
+    branches: ["**"]
   pull_request:
     branches: [main]
 
@@ -28,77 +28,80 @@ jobs:
       - name: Build Cloudflare Worker bundle
         run: npm run build
 
-      - name: Notify Discord on Success
-        if: success() && secrets.DISCORD_WEBHOOK_URL != ''
+      - name: Notify Discord via Bot (or Webhook fallback)
+        if: always()
         env:
+          JOB_STATUS: ${{ job.status }}
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_CHANNEL_ID: ${{ secrets.DISCORD_CHANNEL_ID }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           LIVE_SITE_URL: ${{ secrets.LIVE_SITE_URL }}
           COMMIT_MSG: ${{ github.event.head_commit.message || github.event.pull_request.title || 'Update pushed' }}
           ACTOR: ${{ github.actor }}
           REF_NAME: ${{ github.ref_name }}
           COMMIT_URL: ${{ github.event.head_commit.url || github.event.pull_request.html_url || github.server_url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
           node -e '
+            const botToken = (process.env.DISCORD_BOT_TOKEN || "").trim();
+            const channelId = (process.env.DISCORD_CHANNEL_ID || "").trim();
+            const webhookUrl = (process.env.DISCORD_WEBHOOK_URL || "").trim();
+
+            if ((!botToken || !channelId) && !webhookUrl) {
+              console.log("No DISCORD_BOT_TOKEN+DISCORD_CHANNEL_ID or DISCORD_WEBHOOK_URL secret configured; skipping Discord alert.");
+              process.exit(0);
+            }
+
+            const ok = process.env.JOB_STATUS === "success";
             const isMain = process.env.EVENT_NAME === "push" && process.env.REF_NAME === "main";
-            const liveUrl = process.env.LIVE_SITE_URL || "";
-            const title = isMain
-              ? "Coeur Logistics — Update Verified & Deploying Live"
-              : "Coeur Logistics — Preview Build Passed";
+            const liveUrl = (process.env.LIVE_SITE_URL || "").trim();
+
+            const title = !ok
+              ? "Coeur Logistics — Build Failed (Live Site Safe)"
+              : isMain
+                ? "Coeur Logistics — Update Verified & Deploying Live"
+                : `Coeur Logistics — Branch Preview Ready (${process.env.REF_NAME})`;
+
             const fields = [
               { name: "Pushed By", value: process.env.ACTOR || "team", inline: true },
               { name: "Branch", value: process.env.REF_NAME || "main", inline: true },
               { name: "Changes", value: (process.env.COMMIT_MSG || "").slice(0, 300), inline: false }
             ];
-            if (liveUrl && isMain) {
+            if (ok && liveUrl && isMain) {
               fields.push({ name: "Live Site", value: liveUrl, inline: false });
             }
-            const payload = {
-              username: "Coeur Deploy Bot",
-              embeds: [{
-                title,
-                url: process.env.COMMIT_URL,
-                color: 13111342,
-                fields,
-                footer: { text: "Cloudflare Workers • TypeScript + Vite Build OK" },
-                timestamp: new Date().toISOString()
-              }]
-            };
-            fetch(process.env.DISCORD_WEBHOOK_URL, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(payload)
-            }).then(r => { if (!r.ok) process.exit(1); });
-          '
 
-      - name: Notify Discord on Failure
-        if: failure() && secrets.DISCORD_WEBHOOK_URL != ''
-        env:
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-          COMMIT_MSG: ${{ github.event.head_commit.message || github.event.pull_request.title || 'Update pushed' }}
-          ACTOR: ${{ github.actor }}
-          REF_NAME: ${{ github.ref_name }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          node -e '
-            const payload = {
-              username: "Coeur Deploy Bot",
-              embeds: [{
-                title: "Coeur Logistics — Build Failed (Live Site Safe)",
-                url: process.env.RUN_URL,
-                color: 15158332,
-                fields: [
-                  { name: "Pushed By", value: process.env.ACTOR || "team", inline: true },
-                  { name: "Branch", value: process.env.REF_NAME || "main", inline: true },
-                  { name: "Commit", value: (process.env.COMMIT_MSG || "").slice(0, 300), inline: false }
-                ],
-                footer: { text: "Fix the error in GitHub Actions logs before deploying" },
-                timestamp: new Date().toISOString()
-              }]
+            const embed = {
+              title,
+              url: ok ? process.env.COMMIT_URL : process.env.RUN_URL,
+              color: ok ? 13111342 : 15158332,
+              fields,
+              footer: { text: ok ? "Cloudflare Workers • TypeScript + Build OK" : "Check GitHub Actions logs for details" },
+              timestamp: new Date().toISOString()
             };
-            fetch(process.env.DISCORD_WEBHOOK_URL, {
+
+            const useBot = Boolean(botToken && channelId);
+            const targetUrl = useBot
+              ? `https://discord.com/api/v10/channels/${channelId}/messages`
+              : webhookUrl;
+            const headers = {
+              "Content-Type": "application/json",
+              ...(useBot ? { Authorization: `Bot ${botToken}` } : {})
+            };
+            const body = useBot
+              ? { embeds: [embed] }
+              : { username: "Coeur Deploy Bot", embeds: [embed] };
+
+            fetch(targetUrl, {
               method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(payload)
-            }).then(r => { if (!r.ok) process.exit(1); });
+              headers,
+              body: JSON.stringify(body)
+            }).then(async (r) => {
+              if (!r.ok) {
+                console.error("Discord API error:", r.status, await r.text());
+                process.exit(1);
+              }
+              console.log("Posted update to Discord via", useBot ? "Bot API" : "Webhook");
+            });
           '
