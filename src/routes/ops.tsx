@@ -1,8 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
   AlertTriangle,
+  Bike,
   Building2,
   Camera,
+  Car,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -12,8 +14,11 @@ import {
   Plus,
   RefreshCw,
   RotateCcw,
+  ShieldCheck,
+  Star,
   Trash2,
   Truck,
+  XCircle,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -21,6 +26,7 @@ import { AppShell } from "@/components/AppShell";
 import { StatusBadge } from "@/components/StatusBadge";
 import { DELIVERY_ZONES, isTerminalStatus, type ShipmentStatus, type Warehouse } from "@/lib/logistics";
 import { useLogistics } from "@/lib/logisticsStore";
+import { VEHICLE_PRICING } from "@/lib/pricing";
 
 export const Route = createFileRoute("/ops")({
   head: () => ({
@@ -29,11 +35,11 @@ export const Route = createFileRoute("/ops")({
   component: StaffOpsPage,
 });
 
-type StaffTab = "deliveries" | "warehouses" | "alerts";
+type StaffTab = "deliveries" | "couriers" | "warehouses" | "alerts";
 
 const NEXT_STEP: Partial<Record<ShipmentStatus, { to: ShipmentStatus; label: string }>> = {
   CREATED: { to: "AT_WAREHOUSE", label: "Check Into Hub" },
-  AT_WAREHOUSE: { to: "IN_TRANSIT", label: "Hand to Driver" },
+  AT_WAREHOUSE: { to: "IN_TRANSIT", label: "Hand to Courier" },
   IN_TRANSIT: { to: "OUT_FOR_DELIVERY", label: "Out for Delivery" },
   OUT_FOR_DELIVERY: { to: "DELIVERED", label: "Mark Delivered" },
   REROUTED: { to: "OUT_FOR_DELIVERY", label: "Resume Delivery" },
@@ -58,7 +64,7 @@ async function compressPod(file: File): Promise<{ base64Data: string; contentTyp
 }
 
 function StaffOpsPage() {
-  const { warehouses, shipments, seedDemoShipments } = useLogistics();
+  const { warehouses, shipments, couriers, seedDemoShipments } = useLogistics();
   const [tab, setTab] = useState<StaffTab>("deliveries");
 
   const stats = useMemo(() => {
@@ -69,56 +75,57 @@ function StaffOpsPage() {
         s.status === "CANCEL_REQUESTED_RTO" ||
         (s.status === "REROUTED" && s.rerouteAlert && !s.rerouteAlert.acknowledgedByDriver),
     ).length;
-    const delivered = shipments.filter((s) => s.status === "DELIVERED").length;
-    return { openHubs, active, alerts, delivered };
-  }, [warehouses, shipments]);
+    const pendingCouriers = couriers.filter((c) => c.approvalStatus === "pending").length;
+    const onlineCouriers = couriers.filter((c) => c.approvalStatus === "approved" && c.isOnline).length;
+    return { openHubs, active, alerts, pendingCouriers, onlineCouriers };
+  }, [warehouses, shipments, couriers]);
 
   return (
     <AppShell>
-      {/* Top Sub-Banner */}
-      <div className="border-b border-zinc-200 bg-[#f6f6f7]">
-        <div className="mx-auto max-w-6xl px-4 py-7 sm:px-6">
+      {/* Bold Coeur Crimson Operations Sub-Banner */}
+      <div className="coeur-crimson-banner border-b border-red-900/40">
+        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-[#C8102E]">Staff Portal</p>
-              <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-zinc-900 sm:text-3xl">
-                Warehouses &amp; Deliveries
+              <p className="text-xs font-bold uppercase tracking-widest text-red-100">Staff Operations Portal</p>
+              <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+                Warehouses, Couriers &amp; Deliveries
               </h1>
-              <p className="mt-1 text-sm text-zinc-600">
-                Manage your hubs, update parcel progress, upload delivery photos, and handle address changes or cancels.
+              <p className="mt-1 text-sm text-red-100/90">
+                Approve courier riders, manage hubs, update parcel progress, and resolve reroutes or mid-trip cancels.
               </p>
             </div>
 
             <button
               type="button"
               onClick={() => void seedDemoShipments()}
-              className="coeur-btn-outline text-xs"
+              className="inline-flex items-center gap-2 rounded-lg border border-white/30 bg-white/15 px-4 py-2 text-xs font-bold text-white backdrop-blur-sm transition hover:bg-white hover:text-[#C8102E] cursor-pointer"
             >
-              <RefreshCw className="size-3.5 text-[#C8102E]" /> Load Sample Parcels
+              <RefreshCw className="size-3.5" /> Load Sample Parcels
             </button>
           </div>
 
-          {/* 4 Simple Summary Numbers */}
+          {/* 4 Crimson Glass Summary Numbers */}
           <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
             <StatBox label="Open Warehouses" value={`${stats.openHubs} / ${warehouses.length}`} />
+            <StatBox label="Couriers Online" value={`${stats.onlineCouriers} live`} />
             <StatBox label="Active Deliveries" value={String(stats.active)} />
             <StatBox
               label="Needs Attention"
-              value={String(stats.alerts)}
-              highlight={stats.alerts > 0}
+              value={String(stats.alerts + stats.pendingCouriers)}
+              highlight={stats.alerts + stats.pendingCouriers > 0}
             />
-            <StatBox label="Delivered" value={String(stats.delivered)} />
           </div>
 
-          {/* 3 Plain-English Tabs */}
+          {/* 4 Plain-English Tabs */}
           <div className="mt-6 flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => setTab("deliveries")}
               className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-bold transition cursor-pointer ${
                 tab === "deliveries"
-                  ? "bg-zinc-900 text-white"
-                  : "bg-white text-zinc-700 border border-zinc-200 hover:bg-zinc-100"
+                  ? "bg-white text-[#C8102E] shadow-sm"
+                  : "bg-black/20 text-white hover:bg-black/30"
               }`}
             >
               <Package className="size-4" /> Deliveries ({shipments.length})
@@ -126,11 +133,28 @@ function StaffOpsPage() {
 
             <button
               type="button"
+              onClick={() => setTab("couriers")}
+              className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-bold transition cursor-pointer ${
+                tab === "couriers"
+                  ? "bg-white text-[#C8102E] shadow-sm"
+                  : "bg-black/20 text-white hover:bg-black/30"
+              }`}
+            >
+              <Bike className="size-4" /> Couriers ({couriers.length})
+              {stats.pendingCouriers > 0 && (
+                <span className="rounded-full bg-zinc-950 px-2 py-0.5 text-[11px] font-bold text-white">
+                  {stats.pendingCouriers} new
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
               onClick={() => setTab("warehouses")}
               className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-bold transition cursor-pointer ${
                 tab === "warehouses"
-                  ? "bg-zinc-900 text-white"
-                  : "bg-white text-zinc-700 border border-zinc-200 hover:bg-zinc-100"
+                  ? "bg-white text-[#C8102E] shadow-sm"
+                  : "bg-black/20 text-white hover:bg-black/30"
               }`}
             >
               <Building2 className="size-4" /> Warehouses ({warehouses.length})
@@ -141,8 +165,8 @@ function StaffOpsPage() {
               onClick={() => setTab("alerts")}
               className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-bold transition cursor-pointer ${
                 tab === "alerts"
-                  ? "bg-[#C8102E] text-white"
-                  : "bg-white text-zinc-700 border border-zinc-200 hover:bg-zinc-100"
+                  ? "bg-white text-[#C8102E] shadow-sm"
+                  : "bg-black/20 text-white hover:bg-black/30"
               }`}
             >
               <AlertTriangle className="size-4" /> Needs Attention ({stats.alerts})
@@ -154,6 +178,7 @@ function StaffOpsPage() {
       {/* Tab Body */}
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         {tab === "deliveries" && <DeliveriesTab />}
+        {tab === "couriers" && <CouriersTab />}
         {tab === "warehouses" && <WarehousesTab />}
         {tab === "alerts" && <AlertsTab />}
       </div>
@@ -163,9 +188,165 @@ function StaffOpsPage() {
 
 function StatBox({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
   return (
-    <div className={`rounded-lg border p-4 ${highlight ? "border-red-300 bg-red-50" : "border-zinc-200 bg-white"}`}>
-      <p className="text-xs font-semibold text-zinc-500">{label}</p>
-      <p className={`mt-1 text-2xl font-extrabold ${highlight ? "text-[#C8102E]" : "text-zinc-900"}`}>{value}</p>
+    <div
+      className={`rounded-xl border p-4 backdrop-blur-sm ${
+        highlight ? "border-white bg-white text-[#C8102E] shadow-md" : "border-white/20 bg-white/10 text-white"
+      }`}
+    >
+      <p className={`text-xs font-semibold ${highlight ? "text-[#C8102E]/80" : "text-red-100"}`}>{label}</p>
+      <p className="mt-1 text-2xl font-extrabold">{value}</p>
+    </div>
+  );
+}
+
+// =============================================================================
+// TAB 2: COURIERS & APPROVALS (Approve/Suspend Riders + Live Fleet View)
+// =============================================================================
+function CouriersTab() {
+  const { couriers, setCourierApproval, toggleCourierOnline } = useLogistics();
+
+  const sorted = useMemo(
+    () =>
+      [...couriers].sort((a, b) => {
+        if (a.approvalStatus === "pending" && b.approvalStatus !== "pending") return -1;
+        if (b.approvalStatus === "pending" && a.approvalStatus !== "pending") return 1;
+        return b.updatedAt - a.updatedAt;
+      }),
+    [couriers],
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-lg font-extrabold text-zinc-900">Courier Fleet &amp; Applications</h2>
+          <p className="text-xs text-zinc-500">
+            Approve new riders so they can toggle Online and appear on the customer route map.
+          </p>
+        </div>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        {sorted.map((c) => {
+          const Icon = c.vehicleType === "motorcycle" ? Bike : c.vehicleType === "van" ? Truck : Car;
+          const isPending = c.approvalStatus === "pending";
+          const isApproved = c.approvalStatus === "approved";
+
+          return (
+            <div
+              key={c.id}
+              className={`p-5 ${isPending ? "coeur-surface-red border-[#C8102E]" : "coeur-surface"}`}
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div
+                    className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${
+                      isPending ? "bg-[#C8102E] text-white" : "bg-red-50 text-[#C8102E]"
+                    }`}
+                  >
+                    <Icon className="size-6" />
+                  </div>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-base font-extrabold text-zinc-900">{c.fullName}</h3>
+                      <span className="rounded bg-zinc-100 px-2 py-0.5 font-mono text-[11px] font-bold text-zinc-600">
+                        #{c.code}
+                      </span>
+                    </div>
+                    <p className="text-xs text-zinc-600">
+                      {VEHICLE_PRICING[c.vehicleType].shortLabel} · <strong>{c.vehiclePlate}</strong> · {c.city}
+                    </p>
+                    <p className="mt-0.5 text-xs text-zinc-500">
+                      {c.phone} · {c.experience} exp · ★ {c.rating.toFixed(1)} · {c.completedDeliveries} trips ·{" "}
+                      <strong className="text-[#C8102E]">GHS {c.earningsGhs}</strong>
+                    </p>
+                  </div>
+                </div>
+
+                {/* Status Badge */}
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase ${
+                    isPending
+                      ? "bg-[#C8102E] text-white"
+                      : isApproved && c.busyTrackingId
+                        ? "bg-amber-100 text-amber-900"
+                        : isApproved && c.isOnline
+                          ? "bg-emerald-100 text-emerald-900"
+                          : "bg-zinc-100 text-zinc-600"
+                  }`}
+                >
+                  <span
+                    className={`size-1.5 rounded-full ${
+                      isPending
+                        ? "bg-white animate-pulse"
+                        : isApproved && c.isOnline
+                          ? "bg-emerald-600"
+                          : "bg-zinc-400"
+                    }`}
+                  />
+                  {isPending
+                    ? "Pending Approval"
+                    : c.approvalStatus === "suspended"
+                      ? "Suspended"
+                      : c.busyTrackingId
+                        ? `Busy (${c.busyTrackingId})`
+                        : c.isOnline
+                          ? "Online & Free"
+                          : "Offline"}
+                </span>
+              </div>
+
+              {c.licensePhotoUrl && (
+                <img
+                  src={c.licensePhotoUrl}
+                  alt={`${c.fullName} license`}
+                  className="mt-3 max-h-28 rounded-lg border border-zinc-200 object-contain"
+                />
+              )}
+
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-zinc-200 pt-3">
+                {isPending && (
+                  <button
+                    type="button"
+                    onClick={() => void setCourierApproval(c.id, "approved")}
+                    className="coeur-btn-red py-1.5 text-xs"
+                  >
+                    <ShieldCheck className="size-3.5" /> Approve Courier
+                  </button>
+                )}
+
+                {isApproved && (
+                  <button
+                    type="button"
+                    onClick={() => void toggleCourierOnline(c.id, !c.isOnline)}
+                    className="coeur-btn-outline py-1.5 text-xs"
+                  >
+                    {c.isOnline ? "Set Offline" : "Set Online"}
+                  </button>
+                )}
+
+                {c.approvalStatus !== "suspended" ? (
+                  <button
+                    type="button"
+                    onClick={() => void setCourierApproval(c.id, "suspended")}
+                    className="coeur-btn-outline py-1.5 text-xs text-[#C8102E] border-red-200"
+                  >
+                    <XCircle className="size-3.5" /> Suspend
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void setCourierApproval(c.id, "approved")}
+                    className="coeur-btn-dark py-1.5 text-xs"
+                  >
+                    Re-Approve
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -184,8 +365,8 @@ function DeliveriesTab() {
     cancelOrTriggerRto,
   } = useLogistics();
 
-  const [staffName, setStaffName] = useState("Emmanuel Tetteh");
-  const [driverId, setDriverId] = useState("DRV-01");
+  const [staffName, setStaffName] = useState("Eric Mensah");
+  const [driverId, setDriverId] = useState("1B77A455");
   const [hubFilter, setHubFilter] = useState("ALL");
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -218,16 +399,16 @@ function DeliveriesTab() {
   return (
     <div className="space-y-5">
       {/* Staff / Driver Bar + Filters */}
-      <div className="coeur-surface grid gap-3 p-4 sm:grid-cols-4">
-        <label className="block text-xs font-semibold text-zinc-600">
+      <div className="coeur-surface-red grid gap-3 p-4 sm:grid-cols-4">
+        <label className="block text-xs font-semibold text-zinc-700">
           Your Name (Driver / Staff)
           <input value={staffName} onChange={(e) => setStaffName(e.target.value)} className="coeur-input mt-1 text-xs" />
         </label>
-        <label className="block text-xs font-semibold text-zinc-600">
-          Driver ID
+        <label className="block text-xs font-semibold text-zinc-700">
+          Courier / Staff ID
           <input value={driverId} onChange={(e) => setDriverId(e.target.value)} className="coeur-input mt-1 font-mono text-xs" />
         </label>
-        <label className="block text-xs font-semibold text-zinc-600">
+        <label className="block text-xs font-semibold text-zinc-700">
           Filter by Hub
           <select value={hubFilter} onChange={(e) => setHubFilter(e.target.value)} className="coeur-input mt-1 text-xs">
             <option value="ALL">All Warehouses</option>
@@ -236,7 +417,7 @@ function DeliveriesTab() {
             ))}
           </select>
         </label>
-        <label className="block text-xs font-semibold text-zinc-600">
+        <label className="block text-xs font-semibold text-zinc-700">
           Search Parcels
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Code, name, or address…" className="coeur-input mt-1 text-xs" />
         </label>
@@ -260,7 +441,7 @@ function DeliveriesTab() {
               <article
                 key={s.trackingId}
                 className={`coeur-surface p-5 ${
-                  isRto ? "border-red-300 bg-red-50/30" : isReroute ? "border-amber-300 bg-amber-50/30" : ""
+                  isRto ? "border-red-400 bg-red-50/40" : isReroute ? "border-amber-300 bg-amber-50/30" : ""
                 }`}
               >
                 {/* Urgent Mid-Trip Cancel Banner */}
@@ -315,11 +496,16 @@ function DeliveriesTab() {
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-base font-bold text-zinc-900">{s.trackingId}</span>
+                      <span className="font-mono text-base font-extrabold text-zinc-900">{s.trackingId}</span>
                       <StatusBadge status={s.status} />
-                      <span className="rounded bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-zinc-600">
+                      <span className="rounded bg-red-50 px-2 py-0.5 text-[11px] font-bold uppercase text-[#C8102E]">
                         {s.priority}
                       </span>
+                      {s.quotedPriceGhs && (
+                        <span className="rounded bg-zinc-900 px-2 py-0.5 font-mono text-[11px] font-bold text-white">
+                          GHS {s.quotedPriceGhs}
+                        </span>
+                      )}
                     </div>
 
                     <p className="text-sm font-semibold text-zinc-900">
@@ -330,8 +516,10 @@ function DeliveriesTab() {
                       <strong>{s.sender.name}</strong> → <strong>{s.receiver.name}</strong> ({s.activeDestination.address}, {s.activeDestination.city})
                     </p>
                     <p className="flex items-center gap-1.5 text-xs text-zinc-500">
-                      <Truck className="size-3.5 text-zinc-400" />
-                      {s.driverName ? `With ${s.driverName} (${s.driverId})` : "Waiting at warehouse"}
+                      <Truck className="size-3.5 text-[#C8102E]" />
+                      {s.driverName
+                        ? `With ${s.driverName} (${s.driverId}${s.driverVehiclePlate ? ` · ${s.driverVehiclePlate}` : ""})`
+                        : "Waiting at warehouse"}
                     </p>
                   </div>
 
@@ -392,7 +580,7 @@ function DeliveriesTab() {
                   <button
                     type="button"
                     onClick={() => setExpanded(open ? null : s.trackingId)}
-                    className="inline-flex items-center gap-1 font-semibold text-zinc-600 hover:text-zinc-900 cursor-pointer"
+                    className="inline-flex items-center gap-1 font-semibold text-zinc-600 hover:text-[#C8102E] cursor-pointer"
                   >
                     History ({history.length}) {open ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
                   </button>
@@ -433,7 +621,7 @@ function DeliveriesTab() {
 }
 
 // =============================================================================
-// TAB 2: WAREHOUSES (Manage Dummy & Real Hubs)
+// TAB 3: WAREHOUSES (Manage Dummy & Real Hubs)
 // =============================================================================
 function WarehousesTab() {
   const { warehouses, saveWarehouse, removeWarehouse, resetDummyWarehouses } = useLogistics();
@@ -483,7 +671,7 @@ function WarehousesTab() {
           setAddress("");
           setManagerName("");
         }}
-        className="coeur-surface h-fit space-y-3.5 p-6"
+        className="coeur-surface-red h-fit space-y-3.5 p-6"
       >
         <h2 className="text-base font-extrabold text-zinc-900">Add a Warehouse Hub</h2>
         <p className="text-xs text-zinc-500">
@@ -551,7 +739,7 @@ function WarehousesTab() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-base font-bold text-zinc-900">{w.name}</h3>
-                    <span className="rounded bg-zinc-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-zinc-600">
+                    <span className="rounded bg-red-50 px-2 py-0.5 font-mono text-[11px] font-bold text-[#C8102E]">
                       {w.code}
                     </span>
                   </div>
@@ -594,7 +782,7 @@ function WarehousesTab() {
                 </div>
                 <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-zinc-200">
                   <div
-                    className={`h-full rounded-full ${pct > 85 ? "bg-[#C8102E]" : "bg-zinc-900"}`}
+                    className="h-full rounded-full bg-[#C8102E]"
                     style={{ width: `${pct}%` }}
                   />
                 </div>
@@ -608,7 +796,7 @@ function WarehousesTab() {
 }
 
 // =============================================================================
-// TAB 3: NEEDS ATTENTION (ONLY Address Changes & Mid-Trip Cancels)
+// TAB 4: NEEDS ATTENTION (ONLY Address Changes & Mid-Trip Cancels)
 // =============================================================================
 function AlertsTab() {
   const { shipments, resolveReroute, completeRtoReturn } = useLogistics();
@@ -625,7 +813,7 @@ function AlertsTab() {
         <CheckCircle2 className="mx-auto size-10 text-emerald-600" />
         <h3 className="mt-3 text-base font-bold text-zinc-900">Everything is running smoothly</h3>
         <p className="mt-1 text-xs text-zinc-500">
-          When a customer changes an address mid-trip or cancels a parcel already with a driver, it shows up right here.
+          When a customer changes an address mid-trip or cancels a parcel already with a courier, it shows up right here.
         </p>
       </div>
     );
@@ -664,8 +852,8 @@ function AlertsTab() {
                 type="button"
                 onClick={() =>
                   completeRtoReturn(s.trackingId, {
-                    driverId: s.driverId || "DRV-01",
-                    driverName: s.driverName || "Staff Driver",
+                    driverId: s.driverId || "1B77A455",
+                    driverName: s.driverName || "Staff Courier",
                   })
                 }
                 className="coeur-btn-red text-xs"
@@ -678,8 +866,8 @@ function AlertsTab() {
                   type="button"
                   onClick={() =>
                     resolveReroute(s.trackingId, {
-                      driverId: s.driverId || "DRV-01",
-                      driverName: s.driverName || "Staff Driver",
+                      driverId: s.driverId || "1B77A455",
+                      driverName: s.driverName || "Staff Courier",
                       dropAtNearestHub: false,
                     })
                   }
@@ -691,8 +879,8 @@ function AlertsTab() {
                   type="button"
                   onClick={() =>
                     resolveReroute(s.trackingId, {
-                      driverId: s.driverId || "DRV-01",
-                      driverName: s.driverName || "Staff Driver",
+                      driverId: s.driverId || "1B77A455",
+                      driverName: s.driverName || "Staff Courier",
                       dropAtNearestHub: true,
                     })
                   }

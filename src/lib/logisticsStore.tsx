@@ -1,18 +1,23 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import {
   deleteWarehouse as dbDeleteWarehouse,
+  listCouriers as dbListCouriers,
   listShipments as dbListShipments,
   listWarehouses as dbListWarehouses,
   persistShipment,
+  saveCourier as dbSaveCourier,
   saveWarehouse as dbSaveWarehouse,
   seedDummyWarehouses as dbSeedDummyWarehouses,
+  subscribeCouriers,
   subscribeShipments,
   subscribeWarehouses,
 } from "@/integrations/firebase/db";
 import { useAuth } from "@/lib/auth";
 import {
+  DEFAULT_DEMO_COURIERS,
   DEFAULT_DUMMY_WAREHOUSES,
+  DELIVERY_ZONES,
   STATUS_META,
   assignNearestWarehouse,
   canInstantCancel,
@@ -23,6 +28,9 @@ import {
   requiresRtoCancel,
   resolveDestination,
   selectRtoReturnHub,
+  type CourierApprovalStatus,
+  type CourierProfile,
+  type CourierVehicleType,
   type CustodyActor,
   type Shipment,
   type ShipmentStatus,
@@ -33,22 +41,45 @@ export type CreateShipmentInput = {
   senderName: string;
   senderPhone: string;
   pickupAddress: string;
+  pickupZoneId?: string | undefined;
+  pickupLat?: number | undefined;
+  pickupLng?: number | undefined;
   receiverName: string;
   receiverPhone: string;
   zoneId: string;
   dropOffAddress: string;
   city: string;
+  customDropLat?: number | undefined;
+  customDropLng?: number | undefined;
   description: string;
   weightKg: number;
   category: string;
   priority: "standard" | "express";
   packagePhotoUrl?: string | undefined;
+  routeDistanceKm?: number | undefined;
+  estimatedDurationMin?: number | undefined;
+  quotedPriceGhs?: number | undefined;
+  vehicleType?: CourierVehicleType | undefined;
+  selectedCourierId?: string | undefined;
+};
+
+export type ApplyCourierInput = {
+  fullName: string;
+  phone: string;
+  email: string;
+  vehicleType: CourierVehicleType;
+  vehiclePlate: string;
+  zoneId: string;
+  experience: string;
+  licensePhotoUrl?: string | undefined;
 };
 
 type LogisticsStoreValue = {
   hydrated: boolean;
   warehouses: Warehouse[];
   shipments: Shipment[];
+  couriers: CourierProfile[];
+  availableCouriers: CourierProfile[];
   createShipment: (input: CreateShipmentInput) => Shipment;
   scanStatus: (
     trackingId: string,
@@ -90,6 +121,9 @@ type LogisticsStoreValue = {
   removeWarehouse: (id: string) => Promise<void>;
   resetDummyWarehouses: () => Promise<void>;
   seedDemoShipments: () => Promise<void>;
+  applyAsCourier: (input: ApplyCourierInput) => Promise<CourierProfile>;
+  setCourierApproval: (courierId: string, status: CourierApprovalStatus) => Promise<void>;
+  toggleCourierOnline: (courierId: string, isOnline: boolean) => Promise<void>;
 };
 
 const LogisticsContext = createContext<LogisticsStoreValue | null>(null);
@@ -99,23 +133,27 @@ export function LogisticsProvider({ children }: { children: ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [warehouses, setWarehouses] = useState<Warehouse[]>(DEFAULT_DUMMY_WAREHOUSES);
   const [shipments, setShipments] = useState<Shipment[]>([]);
+  const [couriers, setCouriers] = useState<CourierProfile[]>(DEFAULT_DEMO_COURIERS);
 
   useEffect(() => {
     let active = true;
     (async () => {
-      const whs = await dbListWarehouses();
+      const [whs, cours] = await Promise.all([dbListWarehouses(), dbListCouriers()]);
       const ships = await dbListShipments(whs);
       if (!active) return;
       setWarehouses(whs);
+      setCouriers(cours);
       setShipments(ships);
       setHydrated(true);
     })();
 
     const unsubWh = subscribeWarehouses((next) => active && setWarehouses(next));
     const unsubShip = subscribeShipments((next) => active && setShipments(next));
+    const unsubCour = subscribeCouriers((next) => active && setCouriers(next));
 
     const onStorage = (e: StorageEvent) => {
       if (e.key === "coeur.warehouses.v1") dbListWarehouses().then((w) => active && setWarehouses(w));
+      if (e.key === "coeur.couriers.v1") dbListCouriers().then((c) => active && setCouriers(c));
       if (e.key === "coeur.shipments.v1") {
         dbListWarehouses().then((w) => dbListShipments(w).then((s) => active && setShipments(s)));
       }
@@ -126,9 +164,15 @@ export function LogisticsProvider({ children }: { children: ReactNode }) {
       active = false;
       unsubWh?.();
       unsubShip?.();
+      unsubCour?.();
       window.removeEventListener("storage", onStorage);
     };
   }, []);
+
+  const availableCouriers = useMemo(
+    () => couriers.filter((c) => c.approvalStatus === "approved" && c.isOnline && !c.busyTrackingId),
+    [couriers],
+  );
 
   const saveWarehouse = useCallback(async (wh: Warehouse) => {
     const next = await dbSaveWarehouse(wh);
@@ -144,6 +188,88 @@ export function LogisticsProvider({ children }: { children: ReactNode }) {
     const next = await dbSeedDummyWarehouses();
     setWarehouses(next);
   }, []);
+
+  const applyAsCourier = useCallback(
+    async (input: ApplyCourierInput): Promise<CourierProfile> => {
+      const now = Date.now();
+      const zone = DELIVERY_ZONES.find((z) => z.id === input.zoneId) ?? DELIVERY_ZONES[0]!;
+      const code = Math.random().toString(16).slice(2, 10).toUpperCase();
+      const profile: CourierProfile = {
+        id: `cour-${code.toLowerCase()}`,
+        uid: user?.id,
+        code,
+        fullName: input.fullName.trim(),
+        email: input.email.trim().toLowerCase(),
+        phone: input.phone.trim(),
+        vehicleType: input.vehicleType,
+        vehiclePlate: input.vehiclePlate.trim().toUpperCase(),
+        city: zone.city,
+        zoneId: zone.id,
+        lat: zone.lat + (Math.random() - 0.5) * 0.012,
+        lng: zone.lng + (Math.random() - 0.5) * 0.012,
+        experience: input.experience,
+        approvalStatus: "pending",
+        isOnline: false,
+        rating: 5.0,
+        completedDeliveries: 0,
+        earningsGhs: 0,
+        licensePhotoUrl: input.licensePhotoUrl,
+        createdAt: now,
+        updatedAt: now,
+      };
+      const next = await dbSaveCourier(profile);
+      setCouriers(next);
+      return profile;
+    },
+    [user?.id],
+  );
+
+  const setCourierApproval = useCallback(
+    async (courierId: string, status: CourierApprovalStatus) => {
+      const target = couriers.find((c) => c.id === courierId);
+      if (!target) return;
+      const updated: CourierProfile = {
+        ...target,
+        approvalStatus: status,
+        isOnline: status === "approved" ? true : false,
+        updatedAt: Date.now(),
+      };
+      const next = await dbSaveCourier(updated);
+      setCouriers(next);
+    },
+    [couriers],
+  );
+
+  const toggleCourierOnline = useCallback(
+    async (courierId: string, isOnline: boolean) => {
+      const target = couriers.find((c) => c.id === courierId);
+      if (!target || target.approvalStatus !== "approved") return;
+      const updated: CourierProfile = {
+        ...target,
+        isOnline,
+        updatedAt: Date.now(),
+      };
+      const next = await dbSaveCourier(updated);
+      setCouriers(next);
+    },
+    [couriers],
+  );
+
+  const releaseCourier = useCallback(
+    (trackingId: string, creditGhs?: number) => {
+      const target = couriers.find((c) => c.busyTrackingId === trackingId);
+      if (!target) return;
+      const updated: CourierProfile = {
+        ...target,
+        busyTrackingId: undefined,
+        completedDeliveries: creditGhs ? target.completedDeliveries + 1 : target.completedDeliveries,
+        earningsGhs: creditGhs ? target.earningsGhs + creditGhs : target.earningsGhs,
+        updatedAt: Date.now(),
+      };
+      void dbSaveCourier(updated).then(setCouriers);
+    },
+    [couriers],
+  );
 
   const seedDemoShipments = useCallback(async () => {
     const samples = createSampleShipments(warehouses);
@@ -164,32 +290,49 @@ export function LogisticsProvider({ children }: { children: ReactNode }) {
         zoneId: input.zoneId,
         address: input.dropOffAddress,
         city: input.city,
+        customLat: input.customDropLat,
+        customLng: input.customDropLng,
       });
       const assigned = assignNearestWarehouse(dest, warehouses) ?? {
         warehouse: warehouses[0] ?? DEFAULT_DUMMY_WAREHOUSES[0]!,
         distanceKm: 0,
       };
+      const chosenCourier = input.selectedCourierId
+        ? couriers.find((c) => c.id === input.selectedCourierId)
+        : undefined;
+
+      const priceNote = input.quotedPriceGhs ? ` Quoted: GHS ${input.quotedPriceGhs}.` : "";
+      const courierNote = chosenCourier
+        ? ` Assigned online courier ${chosenCourier.fullName} (${chosenCourier.code}, ${chosenCourier.vehiclePlate}).`
+        : "";
+
+      const initialStatus: ShipmentStatus = chosenCourier ? "IN_TRANSIT" : "AT_WAREHOUSE";
 
       const initEvent = createCustodyEvent({
         trackingId,
-        status: "AT_WAREHOUSE",
+        status: initialStatus,
         warehouseId: assigned.warehouse.id,
         warehouseName: assigned.warehouse.name,
-        lat: assigned.warehouse.lat,
-        lng: assigned.warehouse.lng,
+        driverId: chosenCourier?.code,
+        driverName: chosenCourier?.fullName,
+        lat: input.pickupLat ?? assigned.warehouse.lat,
+        lng: input.pickupLng ?? assigned.warehouse.lng,
         actor: "system",
         timestamp: now,
-        notes: `Shipment booked by ${input.senderName}. Auto-assigned to closest active hub: ${assigned.warehouse.name} (${assigned.warehouse.code}, ${assigned.distanceKm} km from ${dest.label}).`,
+        notes: `Shipment booked by ${input.senderName}. Nearest hub: ${assigned.warehouse.name} (${assigned.distanceKm} km).${courierNote}${priceNote}`,
       });
 
       const shipment: Shipment = {
         trackingId,
-        status: "AT_WAREHOUSE",
+        status: initialStatus,
         priority: input.priority,
         sender: {
           name: input.senderName.trim(),
           phone: input.senderPhone.trim(),
           pickupAddress: input.pickupAddress.trim(),
+          pickupZoneId: input.pickupZoneId,
+          pickupLat: input.pickupLat,
+          pickupLng: input.pickupLng,
         },
         receiver: {
           name: input.receiverName.trim(),
@@ -205,8 +348,15 @@ export function LogisticsProvider({ children }: { children: ReactNode }) {
         originWarehouseCode: assigned.warehouse.code,
         originWarehouseName: assigned.warehouse.name,
         dispatchDistanceKm: assigned.distanceKm,
+        routeDistanceKm: input.routeDistanceKm,
+        estimatedDurationMin: input.estimatedDurationMin,
+        quotedPriceGhs: input.quotedPriceGhs,
+        vehicleType: chosenCourier?.vehicleType ?? input.vehicleType,
         originalDestination: dest,
         activeDestination: dest,
+        driverId: chosenCourier?.code,
+        driverName: chosenCourier?.fullName,
+        driverVehiclePlate: chosenCourier?.vehiclePlate,
         createdByUid: user?.id,
         createdAt: now,
         updatedAt: now,
@@ -219,17 +369,30 @@ export function LogisticsProvider({ children }: { children: ReactNode }) {
         ...assigned.warehouse,
         activePackages: assigned.warehouse.activePackages + 1,
       });
+
+      if (chosenCourier) {
+        void dbSaveCourier({
+          ...chosenCourier,
+          busyTrackingId: trackingId,
+          updatedAt: now,
+        }).then(setCouriers);
+      }
+
       return shipment;
     },
-    [warehouses, user?.id, saveWarehouse],
+    [warehouses, couriers, user?.id, saveWarehouse],
   );
 
   const scanStatus: LogisticsStoreValue["scanStatus"] = useCallback(
     (trackingId, nextStatus, options) => {
       const now = Date.now();
+      let deliveredPrice = 0;
       setShipments((prev) =>
         prev.map((s) => {
           if (s.trackingId !== trackingId) return s;
+          if (nextStatus === "DELIVERED") {
+            deliveredPrice = s.quotedPriceGhs ?? 25;
+          }
           const hub = warehouses.find((w) => w.id === (options.warehouseId || s.originWarehouseId));
           const ev = createCustodyEvent({
             trackingId,
@@ -244,7 +407,7 @@ export function LogisticsProvider({ children }: { children: ReactNode }) {
             timestamp: now,
             notes:
               options.notes?.trim() ||
-              `${STATUS_META[nextStatus].label} — scanned by ${options.driverName || options.actor}${options.podUrl ? " with Proof-of-Delivery photo (Cloudflare R2)." : "."}`,
+              `${STATUS_META[nextStatus].label} — updated by ${options.driverName || options.actor}${options.podUrl ? " with delivery photo proof." : "."}`,
           });
 
           const updated: Shipment = {
@@ -261,8 +424,11 @@ export function LogisticsProvider({ children }: { children: ReactNode }) {
           return updated;
         }),
       );
+      if (nextStatus === "DELIVERED") {
+        releaseCourier(trackingId, deliveredPrice);
+      }
     },
-    [warehouses],
+    [warehouses, releaseCourier],
   );
 
   const assignDriver: LogisticsStoreValue["assignDriver"] = useCallback((trackingId, driverId, driverName) => {
@@ -395,7 +561,7 @@ export function LogisticsProvider({ children }: { children: ReactNode }) {
         ok: true,
         message: preDispatch
           ? `Destination updated pre-dispatch and routed to ${recHub?.warehouse.name ?? "nearest hub"}.`
-          : `Live REROUTE alert pushed to driver! New destination: ${newDest.address}, ${newDest.city}.`,
+          : `Live reroute alert sent to driver! New destination: ${newDest.address}, ${newDest.city}.`,
       };
     },
     [shipments, warehouses],
@@ -447,8 +613,9 @@ export function LogisticsProvider({ children }: { children: ReactNode }) {
           return updated;
         }),
       );
+      if (dropAtNearestHub) releaseCourier(trackingId);
     },
-    [warehouses],
+    [warehouses, releaseCourier],
   );
 
   const cancelOrTriggerRto: LogisticsStoreValue["cancelOrTriggerRto"] = useCallback(
@@ -482,6 +649,7 @@ export function LogisticsProvider({ children }: { children: ReactNode }) {
           }),
         );
 
+        releaseCourier(trackingId);
         return {
           ok: true,
           mode: "cancelled",
@@ -511,7 +679,7 @@ export function LogisticsProvider({ children }: { children: ReactNode }) {
           lng: target.activeDestination.lng,
           actor,
           timestamp: now,
-          notes: `CANCEL_REQUESTED_RTO triggered in transit — driver ${target.driverName || "(Assigned)"} instructed to return package to ${rtoAlert.returnWarehouseName} (${rtoAlert.returnDistanceKm} km). Reason: ${rtoAlert.reason}.`,
+          notes: `Return-to-hub triggered mid-trip — driver ${target.driverName || "(Assigned)"} instructed to return package to ${rtoAlert.returnWarehouseName} (${rtoAlert.returnDistanceKm} km). Reason: ${rtoAlert.reason}.`,
         });
 
         setShipments((prev) =>
@@ -532,7 +700,7 @@ export function LogisticsProvider({ children }: { children: ReactNode }) {
         return {
           ok: true,
           mode: "rto",
-          message: `Package is in driver custody! Triggered Return-to-Origin (RTO) alert — driver directed to return parcel to ${rtoAlert.returnWarehouseName}.`,
+          message: `Package is with the driver — return-to-hub alert sent to drop it back at ${rtoAlert.returnWarehouseName}.`,
         };
       }
 
@@ -542,7 +710,7 @@ export function LogisticsProvider({ children }: { children: ReactNode }) {
         message: `Cannot cancel shipment in ${STATUS_META[target.status].label} state.`,
       };
     },
-    [shipments, warehouses],
+    [shipments, warehouses, releaseCourier],
   );
 
   const completeRtoReturn: LogisticsStoreValue["completeRtoReturn"] = useCallback(
@@ -564,7 +732,7 @@ export function LogisticsProvider({ children }: { children: ReactNode }) {
             timestamp: now,
             notes:
               notes?.trim() ||
-              `RTO COMPLETE — Driver ${driverName} (${driverId}) handed cancelled parcel back to ${hubName}. Custody closed.`,
+              `Returned to hub — Driver ${driverName} (${driverId}) handed cancelled parcel back to ${hubName}.`,
           });
 
           const updated: Shipment = {
@@ -582,8 +750,9 @@ export function LogisticsProvider({ children }: { children: ReactNode }) {
           return updated;
         }),
       );
+      releaseCourier(trackingId);
     },
-    [],
+    [releaseCourier],
   );
 
   return (
@@ -592,6 +761,8 @@ export function LogisticsProvider({ children }: { children: ReactNode }) {
         hydrated,
         warehouses,
         shipments,
+        couriers,
+        availableCouriers,
         createShipment,
         scanStatus,
         assignDriver,
@@ -604,6 +775,9 @@ export function LogisticsProvider({ children }: { children: ReactNode }) {
         removeWarehouse,
         resetDummyWarehouses,
         seedDemoShipments,
+        applyAsCourier,
+        setCourierApproval,
+        toggleCourierOnline,
       }}
     >
       {children}

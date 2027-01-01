@@ -160,6 +160,126 @@ export type RtoAlert = {
   completedByDriver?: string | undefined;
 };
 
+export type CourierApprovalStatus = "pending" | "approved" | "suspended";
+
+export type CourierVehicleType = "motorcycle" | "car" | "van";
+
+export type CourierProfile = {
+  id: string;
+  uid?: string | undefined;
+  code: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  vehicleType: CourierVehicleType;
+  vehiclePlate: string;
+  city: string;
+  zoneId: string;
+  lat: number;
+  lng: number;
+  experience: string;
+  approvalStatus: CourierApprovalStatus;
+  isOnline: boolean;
+  busyTrackingId?: string | undefined;
+  rating: number;
+  completedDeliveries: number;
+  earningsGhs: number;
+  licensePhotoUrl?: string | undefined;
+  createdAt: number;
+  updatedAt: number;
+};
+
+export const DEFAULT_DEMO_COURIERS: CourierProfile[] = [
+  {
+    id: "cour-1b77a455",
+    uid: "demo-courier-eric",
+    code: "1B77A455",
+    fullName: "Eric Mensah",
+    email: "eric.rider@coeur.logistics",
+    phone: "024 411 2233",
+    vehicleType: "motorcycle",
+    vehiclePlate: "M-24-8821",
+    city: "Accra",
+    zoneId: "upsa-madina",
+    lat: 5.6542,
+    lng: -0.1691,
+    experience: "3+ years",
+    approvalStatus: "approved",
+    isOnline: true,
+    rating: 4.9,
+    completedDeliveries: 148,
+    earningsGhs: 4120,
+    createdAt: 1730000100000,
+    updatedAt: 1730000100000,
+  },
+  {
+    id: "cour-1d4ed760",
+    uid: "demo-courier-ama",
+    code: "1D4ED760",
+    fullName: "Ama Serwaa",
+    email: "ama.driver@coeur.logistics",
+    phone: "055 882 1044",
+    vehicleType: "car",
+    vehiclePlate: "GR 4812-24",
+    city: "Accra",
+    zoneId: "airport-city",
+    lat: 5.6124,
+    lng: -0.1755,
+    experience: "1–3 years",
+    approvalStatus: "approved",
+    isOnline: true,
+    rating: 4.8,
+    completedDeliveries: 92,
+    earningsGhs: 5640,
+    createdAt: 1730000200000,
+    updatedAt: 1730000200000,
+  },
+  {
+    id: "cour-9f32c118",
+    uid: "demo-courier-kwesi",
+    code: "9F32C118",
+    fullName: "Kwesi Appiah",
+    email: "kwesi.van@coeur.logistics",
+    phone: "020 773 9120",
+    vehicleType: "van",
+    vehiclePlate: "GT 9031-23",
+    city: "Accra",
+    zoneId: "spintex",
+    lat: 5.6318,
+    lng: -0.1142,
+    experience: "3+ years",
+    approvalStatus: "approved",
+    isOnline: true,
+    rating: 4.9,
+    completedDeliveries: 64,
+    earningsGhs: 7850,
+    createdAt: 1730000300000,
+    updatedAt: 1730000300000,
+  },
+  {
+    id: "cour-5a81e209",
+    uid: "demo-courier-kofi",
+    code: "5A81E209",
+    fullName: "Kofi Boateng",
+    email: "kofi.apply@coeur.logistics",
+    phone: "054 309 4412",
+    vehicleType: "motorcycle",
+    vehiclePlate: "M-25-1104",
+    city: "Accra",
+    zoneId: "east-legon",
+    lat: 5.6365,
+    lng: -0.1588,
+    experience: "1–3 years",
+    approvalStatus: "pending",
+    isOnline: false,
+    rating: 5.0,
+    completedDeliveries: 0,
+    earningsGhs: 0,
+    createdAt: 1730000400000,
+    updatedAt: 1730000400000,
+  },
+];
+
 export type Shipment = {
   trackingId: string;
   status: ShipmentStatus;
@@ -168,6 +288,9 @@ export type Shipment = {
     name: string;
     phone: string;
     pickupAddress: string;
+    pickupZoneId?: string | undefined;
+    pickupLat?: number | undefined;
+    pickupLng?: number | undefined;
   };
   receiver: {
     name: string;
@@ -183,10 +306,15 @@ export type Shipment = {
   originWarehouseCode: string;
   originWarehouseName: string;
   dispatchDistanceKm: number;
+  routeDistanceKm?: number | undefined;
+  estimatedDurationMin?: number | undefined;
+  quotedPriceGhs?: number | undefined;
+  vehicleType?: CourierVehicleType | undefined;
   originalDestination: DeliveryDestination;
   activeDestination: DeliveryDestination;
   driverId?: string | undefined;
   driverName?: string | undefined;
+  driverVehiclePlate?: string | undefined;
   rerouteAlert?: RerouteAlert | undefined;
   rtoAlert?: RtoAlert | undefined;
   proofOfDeliveryUrl?: string | undefined;

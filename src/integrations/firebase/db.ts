@@ -13,8 +13,10 @@ import {
 
 import { getFirebaseDb, isFirebaseConfigured } from "@/integrations/firebase/config";
 import {
+  DEFAULT_DEMO_COURIERS,
   DEFAULT_DUMMY_WAREHOUSES,
   createSampleShipments,
+  type CourierProfile,
   type Shipment,
   type ShipmentEvent,
   type Warehouse,
@@ -46,6 +48,7 @@ const LS_KEYS = {
   warehouses: "coeur.warehouses.v1",
   shipments: "coeur.shipments.v1",
   users: "coeur.users.v1",
+  couriers: "coeur.couriers.v1",
 };
 
 function readLS<T>(key: string, fallback: T): T {
@@ -273,6 +276,70 @@ export async function upsertUserProfile(profile: UserProfile): Promise<void> {
     await setDoc(doc(db, "users", profile.uid), stripUndefined(profile as unknown as Record<string, unknown>), {
       merge: true,
     }).catch(() => {});
+  }
+}
+
+// =============================================================================
+// 4. COURIERS (Applications, Approval, Live Online Availability)
+// =============================================================================
+export async function listCouriers(): Promise<CourierProfile[]> {
+  const db = getFirebaseDb();
+  if (db) {
+    try {
+      const snap = await getDocs(collection(db, "couriers"));
+      if (!snap.empty) {
+        const list = snap.docs
+          .map((d) => ({ id: d.id, ...(d.data() as Omit<CourierProfile, "id">) }))
+          .sort((a, b) => b.createdAt - a.createdAt);
+        writeLS(LS_KEYS.couriers, list);
+        return list;
+      }
+    } catch {
+      /* fallback */
+    }
+  }
+  const local = readLS<CourierProfile[] | null>(LS_KEYS.couriers, null);
+  if (local && local.length > 0) return local;
+  writeLS(LS_KEYS.couriers, DEFAULT_DEMO_COURIERS);
+  return DEFAULT_DEMO_COURIERS;
+}
+
+export async function saveCourier(courier: CourierProfile): Promise<CourierProfile[]> {
+  const current = await listCouriers();
+  const next = current.some((c) => c.id === courier.id)
+    ? current.map((c) => (c.id === courier.id ? courier : c))
+    : [courier, ...current];
+  writeLS(LS_KEYS.couriers, next);
+
+  const db = getFirebaseDb();
+  if (db) {
+    await setDoc(
+      doc(db, "couriers", courier.id),
+      stripUndefined(courier as unknown as Record<string, unknown>),
+      { merge: true },
+    ).catch(() => {});
+  }
+  return next;
+}
+
+export function subscribeCouriers(onChange: (couriers: CourierProfile[]) => void): Unsubscribe | null {
+  const db = getFirebaseDb();
+  if (!db) return null;
+  try {
+    return onSnapshot(
+      collection(db, "couriers"),
+      (snap) => {
+        if (snap.empty) return;
+        const list = snap.docs
+          .map((d) => ({ id: d.id, ...(d.data() as Omit<CourierProfile, "id">) }))
+          .sort((a, b) => b.createdAt - a.createdAt);
+        writeLS(LS_KEYS.couriers, list);
+        onChange(list);
+      },
+      () => {},
+    );
+  } catch {
+    return null;
   }
 }
 

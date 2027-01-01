@@ -39,6 +39,15 @@ service cloud.firestore {
       allow write: if isOps();
     }
 
+    // Couriers (Public read for online rider selection; signed-in users apply & toggle own status; Ops approve)
+    match /couriers/{courierId} {
+      allow read: if true;
+      allow create: if isSignedIn();
+      allow update: if isOps()
+        || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow delete: if isOps();
+    }
+
     // Shipments & Strictly Append-Only Chain-of-Custody Events
     match /shipments/{trackingId} {
       // Customers can look up a shipment by exact tracking ID; staff can list all

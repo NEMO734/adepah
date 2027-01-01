@@ -10,12 +10,18 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CourierRouteImport } from './routes/courier'
 import { Route as OpsRouteImport } from './routes/ops'
 import { Route as ApiMediaUploadRouteImport } from './routes/api/media/upload'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CourierRoute = CourierRouteImport.update({
+  id: '/courier',
+  path: '/courier',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OpsRoute = OpsRouteImport.update({
@@ -31,30 +37,34 @@ const ApiMediaUploadRoute = ApiMediaUploadRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/courier': typeof CourierRoute
   '/ops': typeof OpsRoute
   '/api/media/upload': typeof ApiMediaUploadRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/courier': typeof CourierRoute
   '/ops': typeof OpsRoute
   '/api/media/upload': typeof ApiMediaUploadRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/courier': typeof CourierRoute
   '/ops': typeof OpsRoute
   '/api/media/upload': typeof ApiMediaUploadRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/ops' | '/api/media/upload'
+  fullPaths: '/' | '/courier' | '/ops' | '/api/media/upload'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/ops' | '/api/media/upload'
-  id: '__root__' | '/' | '/ops' | '/api/media/upload'
+  to: '/' | '/courier' | '/ops' | '/api/media/upload'
+  id: '__root__' | '/' | '/courier' | '/ops' | '/api/media/upload'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CourierRoute: typeof CourierRoute
   OpsRoute: typeof OpsRoute
   ApiMediaUploadRoute: typeof ApiMediaUploadRoute
 }
@@ -66,6 +76,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/courier': {
+      id: '/courier'
+      path: '/courier'
+      fullPath: '/courier'
+      preLoaderRoute: typeof CourierRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ops': {
@@ -87,6 +104,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CourierRoute: CourierRoute,
   OpsRoute: OpsRoute,
   ApiMediaUploadRoute: ApiMediaUploadRoute,
 }

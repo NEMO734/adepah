@@ -1,23 +1,30 @@
 import { Link } from "@tanstack/react-router";
-import { Menu, X } from "lucide-react";
+import { Bike, Menu, User, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
+import { useAuth } from "@/lib/auth";
 import { useLogistics } from "@/lib/logisticsStore";
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { shipments } = useLogistics();
+  const { shipments, couriers } = useLogistics();
+  const { user } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const alertCount = shipments.filter(
-    (s) =>
-      s.status === "CANCEL_REQUESTED_RTO" ||
-      (s.status === "REROUTED" && s.rerouteAlert && !s.rerouteAlert.acknowledgedByDriver),
+  const alertCount =
+    shipments.filter(
+      (s) =>
+        s.status === "CANCEL_REQUESTED_RTO" ||
+        (s.status === "REROUTED" && s.rerouteAlert && !s.rerouteAlert.acknowledgedByDriver),
+    ).length + couriers.filter((c) => c.approvalStatus === "pending").length;
+
+  const onlineCouriers = couriers.filter(
+    (c) => c.approvalStatus === "approved" && c.isOnline && !c.busyTrackingId,
   ).length;
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-zinc-900">
-      {/* Bold Top Brand Header (DHL-inspired clean bar in Coeur Crimson) */}
-      <header className="sticky top-0 z-40 bg-[#C8102E] text-white shadow-sm">
+      {/* Bold Coeur Crimson Brand Header */}
+      <header className="sticky top-0 z-40 bg-gradient-to-r from-[#b50d28] via-[#C8102E] to-[#9b0b22] text-white shadow-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
           {/* Bold Courier Wordmark */}
           <Link to="/" className="flex items-center gap-2.5">
@@ -34,31 +41,57 @@ export function AppShell({ children }: { children: ReactNode }) {
             </span>
           </Link>
 
-          {/* Simple 2-Page Desktop Navigation */}
-          <nav className="hidden items-center gap-2 text-sm font-semibold sm:flex">
+          {/* Desktop Navigation */}
+          <nav className="hidden items-center gap-1.5 text-sm font-semibold sm:flex">
             <Link
               to="/"
               activeOptions={{ exact: true }}
-              activeProps={{ className: "bg-white text-[#C8102E]" }}
-              className="rounded-md px-3.5 py-1.5 text-white transition hover:bg-white/15"
+              activeProps={{ className: "bg-white text-[#C8102E] shadow-sm" }}
+              className="rounded-lg px-3.5 py-1.5 text-white transition hover:bg-white/15"
             >
-              Customer Home
+              Track &amp; Ship
             </Link>
+
+            <Link
+              to="/courier"
+              activeProps={{ className: "bg-white text-[#C8102E] shadow-sm" }}
+              className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-white transition hover:bg-white/15"
+            >
+              <Bike className="size-4" />
+              <span>Courier &amp; Profile</span>
+              {onlineCouriers > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-black/25 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                  <span className="size-1.5 rounded-full bg-emerald-400" />
+                  {onlineCouriers}
+                </span>
+              )}
+            </Link>
+
             <Link
               to="/ops"
-              activeProps={{ className: "bg-white text-[#C8102E]" }}
-              className="inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-white transition hover:bg-white/15"
+              activeProps={{ className: "bg-white text-[#C8102E] shadow-sm" }}
+              className="inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-white transition hover:bg-white/15"
             >
-              <span>Staff &amp; Warehouses</span>
+              <span>Staff &amp; Hubs</span>
               {alertCount > 0 && (
-                <span className="flex size-5 items-center justify-center rounded-full bg-zinc-900 text-[11px] font-bold text-white">
+                <span className="flex size-5 items-center justify-center rounded-full bg-zinc-950 text-[11px] font-bold text-white">
                   {alertCount}
                 </span>
               )}
             </Link>
+
+            {user && (
+              <Link
+                to="/courier"
+                className="ml-2 inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-black/20 px-3 py-1 text-xs font-bold text-white hover:bg-black/30"
+              >
+                <User className="size-3.5" />
+                <span className="max-w-[100px] truncate">{user.displayName}</span>
+              </Link>
+            )}
           </nav>
 
-          {/* Mobile Hamburger (exact DHL top-right feel) */}
+          {/* Mobile Hamburger */}
           <button
             type="button"
             onClick={() => setMenuOpen((v) => !v)}
@@ -71,14 +104,24 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         {/* Mobile Menu Dropdown */}
         {menuOpen && (
-          <div className="border-t border-white/20 bg-[#a50d25] px-4 py-3 sm:hidden">
+          <div className="border-t border-white/20 bg-[#8e0a20] px-4 py-3 sm:hidden">
             <div className="flex flex-col gap-2 text-sm font-semibold">
               <Link
                 to="/"
                 onClick={() => setMenuOpen(false)}
                 className="rounded-md px-3 py-2 text-white hover:bg-white/10"
               >
-                Customer Home (Track &amp; Ship)
+                Track &amp; Ship
+              </Link>
+              <Link
+                to="/courier"
+                onClick={() => setMenuOpen(false)}
+                className="flex items-center justify-between rounded-md px-3 py-2 text-white hover:bg-white/10"
+              >
+                <span>Courier Workspace &amp; Profile</span>
+                <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-xs text-emerald-200">
+                  {onlineCouriers} online
+                </span>
               </Link>
               <Link
                 to="/ops"
@@ -87,7 +130,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               >
                 <span>Staff &amp; Warehouses</span>
                 {alertCount > 0 && (
-                  <span className="rounded-full bg-zinc-900 px-2 py-0.5 text-xs">{alertCount} alert</span>
+                  <span className="rounded-full bg-zinc-950 px-2 py-0.5 text-xs">{alertCount} pending</span>
                 )}
               </Link>
             </div>
@@ -97,15 +140,16 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <main className="flex-1">{children}</main>
 
-      <footer className="mt-16 border-t border-zinc-200 bg-[#f6f6f7] py-8 text-xs text-zinc-600">
+      <footer className="mt-16 border-t-4 border-[#C8102E] bg-zinc-950 py-8 text-xs text-zinc-300">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="flex items-center gap-2 font-bold text-zinc-900">
-            <span className="italic uppercase text-[#C8102E]">COEUR</span>
-            <span>Logistics · Ghana &amp; International Parcel Delivery</span>
+          <div className="flex items-center gap-2 font-bold text-white">
+            <span className="italic uppercase text-[#ff3b57]">COEUR</span>
+            <span>Logistics · Multi-Hub Dispatch, Live Map &amp; Courier Network</span>
           </div>
           <div className="flex items-center gap-4">
-            <Link to="/" className="hover:text-zinc-900">Track a Parcel</Link>
-            <Link to="/ops" className="hover:text-zinc-900">Staff &amp; Warehouses</Link>
+            <Link to="/" className="hover:text-white">Track &amp; Ship</Link>
+            <Link to="/courier" className="hover:text-white">Courier &amp; Profile</Link>
+            <Link to="/ops" className="hover:text-white">Staff &amp; Hubs</Link>
           </div>
         </div>
       </footer>
